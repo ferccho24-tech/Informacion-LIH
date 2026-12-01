@@ -3649,6 +3649,19 @@ function cargarHtml2pdf(){
     document.head.appendChild(s);
   });
 }
+// El generador de PDF no entiende los colores mezclados (color-mix → "color(srgb …)") y fallaba, p. ej. en el Índice:
+// en la copia que se convierte a PDF, esos colores se pasan a rgba normales
+function colorPlano(doc){
+  const re = /color\(srgb\s+([-\d.e]+)\s+([-\d.e]+)\s+([-\d.e]+)(?:\s*\/\s*([-\d.e]+%?))?\)/g;
+  const conv = v => v.replace(re, (m, r, g, b, a) => `rgba(${Math.round(r*255)}, ${Math.round(g*255)}, ${Math.round(b*255)}, ${a == null ? 1 : /%$/.test(a) ? parseFloat(a)/100 : a})`);
+  const props = ['backgroundColor','backgroundImage','color','boxShadow','borderTopColor','borderRightColor','borderBottomColor','borderLeftColor','outlineColor','textDecorationColor','fill','stroke'];
+  const win = doc.defaultView;
+  doc.querySelectorAll('*').forEach(el => {
+    const cs = win.getComputedStyle(el);
+    for (const p of props) { const v = cs[p]; if (v && v.includes('color(')) el.style[p] = conv(v); }
+    if (cs.animationName && cs.animationName !== 'none') el.style.animation = 'none';
+  });
+}
 async function descargarPdf(){
   const btns = [$('tabPrint'), $('infPrint')], txt = btns.map(b => b.textContent);
   btns.forEach(b => { b.disabled = true; b.textContent = 'Generando PDF…'; });
@@ -3659,33 +3672,37 @@ async function descargarPdf(){
   document.body.classList.add('pdf-on');
   wrap.style.width = ANCHO + 'px'; wrap.style.boxSizing = 'border-box'; wrap.style.margin = '0';
   const redibujar = () => Object.values(charts).forEach(c => c && c.resize && c.resize());
-  // html2pdf copia todas las gráficas, también las de pestañas ocultas (miden 0 y rompen la copia): se les da 1 px mientras tanto
-  let ceros = [];
+  // Las pestañas ocultas tienen gráficas de 0 px que rompen la copia (y el PDF salía en blanco por la impresión de respaldo):
+  // mientras se genera el PDF se sacan de la página y al final se devuelven a su sitio
+  const fuera = [];
+  const sacar = el => { fuera.push([el, el.parentNode, el.nextSibling]); el.remove(); };
   const scrollAntes = window.scrollY; window.scrollTo(0, 0);   // con la página desplazada la captura sale corrida
   try {
     await cargarHtml2pdf();
+    wrap.querySelectorAll('.view[hidden]').forEach(sacar);
     redibujar(); await new Promise(r => setTimeout(r, 400));
-    ceros = [...wrap.querySelectorAll('canvas')].filter(c => !c.width || !c.height);
-    ceros.forEach(c => { c.width = 1; c.height = 1; });
-    await new Promise(r => setTimeout(r, 100));
+    wrap.querySelectorAll('canvas').forEach(c => { if (!c.width || !c.height) sacar(c); });   // cualquier otra gráfica sin tamaño
+    // Escala: 2 para que se vea nítido, menor en pestañas muy largas (los celulares no dibujan imágenes tan grandes y salen en blanco)
+    const escala = Math.max(1, Math.min(2, Math.sqrt(16e6 / (ANCHO * Math.max(1, wrap.scrollHeight)))));
     const hoy = new Date(), f = `${String(hoy.getDate()).padStart(2,'0')}-${String(hoy.getMonth()+1).padStart(2,'0')}-${hoy.getFullYear()}`;
     await html2pdf().set({
       margin: [8, 8, 10, 8],
       filename: `Tablero_LIH_${sinTilde(nombre).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')}_${f}.pdf`,
       image: {type: 'jpeg', quality: 0.95},
-      html2canvas: {scale: 2, useCORS: true, backgroundColor: css('--bg') || '#ffffff', windowWidth: ANCHO, scrollX: 0, scrollY: 0,
+      html2canvas: {scale: escala, useCORS: true, backgroundColor: css('--bg') || '#ffffff', windowWidth: ANCHO, scrollX: 0, scrollY: 0,
         // en la copia, cada gráfica se estira al ancho de su recuadro
-        onclone: doc => { const st = doc.createElement('style'); st.textContent = '.chart canvas, .mini canvas{width:100%!important;height:100%!important}'; doc.head.appendChild(st); },
+        onclone: doc => { const st = doc.createElement('style'); st.textContent = '.chart canvas, .mini canvas{width:100%!important;height:100%!important}'; doc.head.appendChild(st); colorPlano(doc); },
         // fuera del PDF: controles, pestañas ocultas y gráficas sin tamaño (rompen la captura)
         ignoreElements: el => (el.matches && el.matches('.fbox, .chips, #emptyBox, .tabbar, .foot, #err, .noprint, dialog, .howto summary, [hidden]')) || (el.tagName === 'CANVAS' && (!el.width || !el.height))},
       jsPDF: {unit: 'mm', format: 'a4', orientation: 'landscape'},
       pagebreak: {mode: ['css', 'legacy'], avoid: ['.panel', '.inf-sec', '.icard', '.kpi', '.howto', 'tr']}
     }).from(wrap).save();
   } catch (e) {
-    window.print();   // si no se puede generar el archivo, queda la impresión del navegador
+    console.error('PDF:', e);
+    alert('No se pudo generar el PDF. Recargue la página (Ctrl + F5) e inténtelo de nuevo.');
   } finally {
     document.body.classList.remove('pdf-on');
-    ceros.forEach(c => { c.width = 0; c.height = 0; });
+    fuera.reverse().forEach(([el, padre, sig]) => padre.insertBefore(el, sig && sig.parentNode === padre ? sig : null));
     wrap.style.width = anchoAntes; wrap.style.boxSizing = ''; wrap.style.margin = ''; redibujar();
     window.scrollTo(0, scrollAntes);
     btns.forEach((b, i) => { b.disabled = false; b.textContent = txt[i]; });
