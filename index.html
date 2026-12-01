@@ -3639,15 +3639,15 @@ function llenarEncabezado(){
     `<p>Diseño y desarrollo<br><b>Abel Fernando Ochoa Lozada</b><br>Líder de proyecto LIH · coordinador.lih@quick.com.co</p>`;
   return nombre;
 }
-// Descarga directa del PDF de la pestaña abierta (sin la ventana de impresión). html2pdf se carga solo la primera vez.
-let html2pdfListo;
-function cargarHtml2pdf(){
-  return html2pdfListo ||= new Promise((ok, mal) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-    s.onload = ok; s.onerror = () => { html2pdfListo = null; mal(new Error('No se pudo cargar el generador de PDF')); };
-    document.head.appendChild(s);
-  });
+// Descarga directa del PDF de la pestaña abierta (sin la ventana de impresión).
+// Se usan html2canvas (foto de la pestaña) y jsPDF (arma las hojas); se cargan solo la primera vez.
+let libsPdfListas;
+function cargarScript(src){ return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
+function cargarLibsPdf(){
+  return libsPdfListas ||= Promise.all([
+    window.html2canvas ? 1 : cargarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+    window.jspdf ? 1 : cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+  ]).catch(e => { libsPdfListas = null; throw e; });
 }
 // El generador de PDF no entiende los colores mezclados (color-mix → "color(srgb …)") y fallaba, p. ej. en el Índice:
 // en la copia que se convierte a PDF, esos colores se pasan a rgba normales
@@ -3667,36 +3667,51 @@ async function descargarPdf(){
   btns.forEach(b => { b.disabled = true; b.textContent = 'Generando PDF…'; });
   const nombre = llenarEncabezado();
   // El PDF se arma siempre a ancho de escritorio (también desde el celular): las gráficas se redibujan a ese ancho
-  // ANCHO = ancho útil de una hoja A4 horizontal con márgenes de 8 mm (281 mm ≈ 1062 px), el mismo que usa html2pdf
+  // ANCHO = ancho útil de una hoja A4 horizontal con márgenes de 8 mm (281 mm ≈ 1062 px)
   const wrap = document.querySelector('.wrap'), ANCHO = 1062, anchoAntes = wrap.style.width;
-  document.body.classList.add('pdf-on');
-  wrap.style.width = ANCHO + 'px'; wrap.style.boxSizing = 'border-box'; wrap.style.margin = '0';
   const redibujar = () => Object.values(charts).forEach(c => c && c.resize && c.resize());
-  // Las pestañas ocultas tienen gráficas de 0 px que rompen la copia (y el PDF salía en blanco por la impresión de respaldo):
-  // mientras se genera el PDF se sacan de la página y al final se devuelven a su sitio
+  // Las pestañas ocultas tienen gráficas de 0 px que rompen la foto: mientras se genera el PDF se sacan y al final vuelven a su sitio
   const fuera = [];
   const sacar = el => { fuera.push([el, el.parentNode, el.nextSibling]); el.remove(); };
-  const scrollAntes = window.scrollY; window.scrollTo(0, 0);   // con la página desplazada la captura sale corrida
+  const scrollAntes = window.scrollY;
   try {
-    await cargarHtml2pdf();
+    await cargarLibsPdf();
+    document.body.classList.add('pdf-on');
+    wrap.style.width = ANCHO + 'px'; wrap.style.boxSizing = 'border-box'; wrap.style.margin = '0';
+    window.scrollTo(0, 0);   // con la página desplazada la foto sale corrida o en blanco
     wrap.querySelectorAll('.view[hidden]').forEach(sacar);
-    redibujar(); await new Promise(r => setTimeout(r, 400));
+    redibujar(); await new Promise(r => setTimeout(r, 500));
     wrap.querySelectorAll('canvas').forEach(c => { if (!c.width || !c.height) sacar(c); });   // cualquier otra gráfica sin tamaño
-    // Escala: 2 para que se vea nítido, menor en pestañas muy largas (los celulares no dibujan imágenes tan grandes y salen en blanco)
-    const escala = Math.max(1, Math.min(2, Math.sqrt(16e6 / (ANCHO * Math.max(1, wrap.scrollHeight)))));
+    const alto = wrap.scrollHeight;
+    // Escala 2 para que se vea nítido; menor en pestañas muy largas (algunos equipos no dibujan imágenes tan grandes y salen en blanco)
+    const escala = Math.max(1, Math.min(2, Math.sqrt(16e6 / (ANCHO * Math.max(1, alto)))));
+    // Dónde se puede cortar la hoja sin partir un recuadro: el final de cada panel, tarjeta o sección
+    const top0 = wrap.getBoundingClientRect().top;
+    const cortes = [...new Set([...wrap.querySelectorAll('.panel, .inf-sec, .icard, .kpis, .howto, .note, .grid > *, tr')]
+      .map(el => Math.round((el.getBoundingClientRect().bottom - top0) * escala)))].sort((a,b)=>a-b);
+    const foto = await html2canvas(wrap, {scale: escala, useCORS: true, backgroundColor: css('--bg') || '#ffffff',
+      windowWidth: ANCHO, width: Math.max(ANCHO, wrap.scrollWidth), height: alto, scrollX: 0, scrollY: 0,
+      // en la copia: cada gráfica al ancho de su recuadro y los colores mezclados pasados a colores normales
+      onclone: doc => { const st = doc.createElement('style'); st.textContent = '.chart canvas, .mini canvas{width:100%!important;height:100%!important}'; doc.head.appendChild(st); colorPlano(doc); },
+      // fuera del PDF: controles, pestañas ocultas y gráficas sin tamaño
+      ignoreElements: el => (el.matches && el.matches('.fbox, .chips, #emptyBox, .tabbar, .foot, #err, .noprint, dialog, .howto summary, [hidden]')) || (el.tagName === 'CANVAS' && (!el.width || !el.height))});
+    // Hojas A4 horizontales: 297 × 210 mm con márgenes de 8 mm (abajo 10 mm) → 281 × 192 mm útiles
+    const pdf = new jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: 'landscape'});
+    const mmPorPx = 281 / foto.width, altoHoja = Math.floor(192 / mmPorPx);
+    let y = 0, hoja = 0;
+    while (y < foto.height - 2) {
+      let fin = Math.min(foto.height, y + altoHoja);
+      if (fin < foto.height) { const c = cortes.filter(v => v > y + altoHoja * .5 && v <= fin).pop(); if (c) fin = c; }
+      const trozo = document.createElement('canvas'); trozo.width = foto.width; trozo.height = fin - y;
+      const cx = trozo.getContext('2d'); cx.fillStyle = css('--bg') || '#ffffff'; cx.fillRect(0, 0, trozo.width, trozo.height);
+      cx.drawImage(foto, 0, y, foto.width, fin - y, 0, 0, foto.width, fin - y);
+      if (hoja++) pdf.addPage();
+      pdf.addImage(trozo.toDataURL('image/jpeg', 0.92), 'JPEG', 8, 8, 281, (fin - y) * mmPorPx);
+      y = fin;
+    }
     const hoy = new Date(), f = `${String(hoy.getDate()).padStart(2,'0')}-${String(hoy.getMonth()+1).padStart(2,'0')}-${hoy.getFullYear()}`;
-    await html2pdf().set({
-      margin: [8, 8, 10, 8],
-      filename: `Tablero_LIH_${sinTilde(nombre).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')}_${f}.pdf`,
-      image: {type: 'jpeg', quality: 0.95},
-      html2canvas: {scale: escala, useCORS: true, backgroundColor: css('--bg') || '#ffffff', windowWidth: ANCHO, scrollX: 0, scrollY: 0,
-        // en la copia, cada gráfica se estira al ancho de su recuadro
-        onclone: doc => { const st = doc.createElement('style'); st.textContent = '.chart canvas, .mini canvas{width:100%!important;height:100%!important}'; doc.head.appendChild(st); colorPlano(doc); },
-        // fuera del PDF: controles, pestañas ocultas y gráficas sin tamaño (rompen la captura)
-        ignoreElements: el => (el.matches && el.matches('.fbox, .chips, #emptyBox, .tabbar, .foot, #err, .noprint, dialog, .howto summary, [hidden]')) || (el.tagName === 'CANVAS' && (!el.width || !el.height))},
-      jsPDF: {unit: 'mm', format: 'a4', orientation: 'landscape'},
-      pagebreak: {mode: ['css', 'legacy'], avoid: ['.panel', '.inf-sec', '.icard', '.kpi', '.howto', 'tr']}
-    }).from(wrap).save();
+    const archivo = `Tablero_LIH_${sinTilde(nombre).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')}_${f}.pdf`;
+    if (window.__pdfPrueba) window.__pdfPrueba(pdf, foto); else pdf.save(archivo);
   } catch (e) {
     console.error('PDF:', e);
     alert('No se pudo generar el PDF. Recargue la página (Ctrl + F5) e inténtelo de nuevo.');
