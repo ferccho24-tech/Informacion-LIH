@@ -103,7 +103,8 @@ input[type=number]{width:80px}
 .note b{color:var(--ink)}
 
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.kpis.k3{grid-template-columns:repeat(3,1fr)} .kpis.k2{grid-template-columns:repeat(2,1fr)}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}
+.dc-j{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);font-size:.85rem;color:var(--muted)} .dc-j b{color:var(--ink)} .kpis.k2{grid-template-columns:repeat(2,1fr)}
 .proc-fr{display:grid;grid-template-columns:1fr 1fr;gap:16px} .proc-fr h3{margin:0 0 8px;font-size:1rem}
 @media (max-width:700px){.proc-fr{grid-template-columns:1fr}}
 .proc-res{margin:14px 0 6px;font-size:1rem}
@@ -636,6 +637,7 @@ a.foto:hover{text-decoration:underline}
       <label for="dcBuscar" class="field">Buscar cliente<input type="search" id="dcBuscar" placeholder="Escriba parte del nombre…" autocomplete="off"></label>
     </div>
     <div class="kpis k3" id="dcK"></div>
+    <p class="dc-j" id="dcJ" hidden></p>
     <section class="cap-box">
       <h3>Costo y muestras por cliente</h3>
       <p class="meta" id="dcSub"></p>
@@ -1267,7 +1269,7 @@ function nombreBase(nombre){ const k = claveCli(nombre); return ALIAS_CLI[k] || 
 // PASADENA ESPERMOGRAMAS es el mismo lugar que PASADENA (dos tipos de muestra en recorridos distintos): se cuenta como una sola sede
 const NOMBRE_SEDE = {"COUNTRY ALMIRANTE": "COUNTRY A. COLON", "SEDE MARLY": "MARLY", "SALITRE LIH": "SALITRE", "TULAB": "SOACHA - TULAB", "CLINICOS SAN MARTIN": "SAN MARTIN - ECOPETROL", "CLINICOS BULEVAR NIZA": "BULEVAR ECOPETROL", "SEDE BOSQUE BOLIVAR": "BOSQUE BOLIVAR", "CENTRO BOLIVAR": "CENTRO-BOLIVAR", "METROPOLIS BOLIVAR": "METROPOLIS - BOLIVAR", "JAVE COMPENSAR": "JAVESALUD COMPENSAR", "ALLIANZ SALITRE": "JAVESALUD ALLIANZ SALITRE", "ALLIANZ NORTE": "JAVESALUD ALLIANZ NORTE", "LABORATORIO SANTA BEATRIZ": "JAVESALUD SANTA BEATRIZ", "JAVE SALUD JAVERIANA": "JAVERIANA", "PASADENA ESPERMOGRAMAS": "PASADENA"};
 function unificarCliente(nombre){ const b = nombreBase(nombre); return NOMBRE_SEDE[claveCli(b)] || b; }
-const CLASIF = {"PROCESOS": "Proceso interno", "CENTRAL": "Laboratorio de referencia", "H Y H": "Laboratorio de referencia", "ALLIANZ NORTE": "Sede", "ALLIANZ SALITRE": "Sede", "SANTA BARBARA": "Sede", "CIMA": "Sede", "CENTRO INTERNACIONAL": "Sede", "TORRE CENTRAL": "Sede", "JAVE COMPENSAR": "Sede", "SALITRE LIH": "Sede", "JAVE SALUD JAVERIANA": "Sede", "METROPOLIS BOLIVAR": "Sede", "COUNTRY ALMIRANTE": "Sede", "HIELO SECO": "Proceso interno", "SEDE MARLY": "Sede", "CENTRO BOLIVAR": "Sede", "SEDE BOSQUE BOLIVAR": "Sede", "AMERICAS": "Sede", "CHIA": "Sede", "CLINICOS SAN MARTIN": "Sede", "UNICENTRO": "Sede", "ALLIANZ COUNTRY": "Sede", "LABORATORIO SANTA BEATRIZ": "Sede", "CLINICOS BULEVAR NIZA": "Sede", "PASADENA": "Sede", "ECHAVARRIA": "Laboratorio de referencia", "PASADENA ESPERMOGRAMAS": "Sede", "UNIVERSIDAD NACIONAL": "Laboratorio de referencia", "BANCO AGRARIO": "Proceso interno", "TERMINAL SALITR": "Proceso interno", "LEGALIZAR CAJA": "Proceso interno", "VISITA PRUEBA SOACHA": "Proceso interno", "BOSQUE": "Sede", "CMC": "Sede", "TULAB": "Sede", "REPROTEC": "Sede", "COUNTRY A. COLON": "Sede", "MARLY": "Sede", "SALITRE": "Sede", "SOACHA - TULAB": "Sede", "SAN MARTIN - ECOPETROL": "Sede", "BULEVAR ECOPETROL": "Sede", "BOSQUE BOLIVAR": "Sede", "CENTRO-BOLIVAR": "Sede", "METROPOLIS - BOLIVAR": "Sede", "JAVESALUD COMPENSAR": "Sede", "JAVESALUD ALLIANZ SALITRE": "Sede", "JAVESALUD ALLIANZ NORTE": "Sede", "JAVESALUD SANTA BEATRIZ": "Sede", "JAVERIANA": "Sede"};   // sedes confirmadas por el área el 03/12/2026 (se sumaron BOSQUE, CMC, TULAB y REPROTEC)
+const CLASIF = {"PROCESOS": "Proceso interno", "CENTRAL": "Laboratorio de referencia", "H Y H": "Laboratorio de referencia", "ALLIANZ NORTE": "Sede", "ALLIANZ SALITRE": "Sede", "SANTA BARBARA": "Sede", "CIMA": "Sede", "CENTRO INTERNACIONAL": "Sede", "TORRE CENTRAL": "Sede", "JAVE COMPENSAR": "Sede", "SALITRE LIH": "Sede", "JAVE SALUD JAVERIANA": "Sede", "METROPOLIS BOLIVAR": "Sede", "COUNTRY ALMIRANTE": "Sede", "HIELO SECO": "Proceso interno", "SEDE MARLY": "Sede", "CENTRO BOLIVAR": "Sede", "SEDE BOSQUE BOLIVAR": "Sede", "AMERICAS": "Sede", "CHIA": "Sede", "CLINICOS SAN MARTIN": "Sede", "UNICENTRO": "Sede", "ALLIANZ COUNTRY": "Sede", "LABORATORIO SANTA BEATRIZ": "Sede", "CLINICOS BULEVAR NIZA": "Sede", "PASADENA": "Sede", "ECHAVARRIA": "Laboratorio de referencia", "PASADENA ESPERMOGRAMAS": "Sede", "UNIVERSIDAD NACIONAL": "Laboratorio de referencia", "BANCO AGRARIO": "Proceso interno", "TERMINAL SALITR": "Proceso interno", "LEGALIZAR CAJA": "Proceso interno", "VISITA PRUEBA SOACHA": "Proceso interno", "BOSQUE": "Sede", "CMC": "Sede", "TULAB": "Sede", "REPROTEC": "Sede", "COUNTRY A. COLON": "Sede", "MARLY": "Sede", "SALITRE": "Sede", "SOACHA - TULAB": "Sede", "SAN MARTIN - ECOPETROL": "Sede", "BULEVAR ECOPETROL": "Sede", "BOSQUE BOLIVAR": "Sede", "CENTRO-BOLIVAR": "Sede", "METROPOLIS - BOLIVAR": "Sede", "JAVESALUD COMPENSAR": "Sede", "JAVESALUD ALLIANZ SALITRE": "Sede", "JAVESALUD ALLIANZ NORTE": "Sede", "JAVESALUD SANTA BEATRIZ": "Sede", "JAVERIANA": "Sede", "COLCAN": "Laboratorio de referencia", "SYN LAB": "Laboratorio de referencia"};   // sedes confirmadas por el área el 03/12/2026 (se sumaron BOSQUE, CMC, TULAB y REPROTEC)
 const CLASES = ['Cliente','Sede','Laboratorio de referencia','Proceso interno'];   // Procesos, hielo seco, terminal, banco, caja = proceso interno
 function claseDe(nombre){ const k = claveCli(nombre); return CLASIF[k] || (tipoCliente(k) === 'Sede / gestión interna' ? 'Proceso interno' : 'Cliente'); }
 // Segmento del cliente por su nombre (si la hoja trae "tipo cliente", se usa ese)
@@ -1666,29 +1668,40 @@ function calcPuntosFisicos(rows){
 }
 const puntoFisico = c => PF.get(c) || claveCli(c);
 const nClientesFisicos = R => new Set(R.filter(r=>r.clase==='Cliente').map(r=>puntoFisico(r.cliente))).size;
+// Total de clientes del laboratorio (toda la base cargada, sin filtros): es la cifra que muestran las tarjetas de clientes;
+// con un filtro de fechas o ruta, debajo se indica cuántos tuvieron visitas en ese rango
+const nClientesTotal = () => nClientesFisicos(ALL);
+// Totales fijos de la base (no cambian con filtros), para que todas las pestañas muestren las mismas cifras:
+// clientes (por dirección), sedes, laboratorios de referencia y procesos internos (por nombre). Con filtros, debajo va "N con visitas en el rango".
+const nGrupo = (R, c) => c === 'Cliente' ? nClientesFisicos(R) : new Set(R.filter(r=>r.clase===c).map(r=>r.cliente)).size;
+const nGrupoTotal = c => nGrupo(ALL, c);
+const nPuntosTotal = () => CLASES.reduce((s,c)=>s+nGrupoTotal(c), 0);
+const enRango = (n, nT) => n < nT ? `${fmtN(n)} con visitas en el rango` : '';
 // Llave de conteo única para todo el tablero: un cliente = su dirección; sede u otro = su nombre (así "clientes" y "puntos" cuadran en todas las tarjetas)
 const llavePunto = (c, clase) => clase === 'Cliente' ? 'C|' + puntoFisico(c) : 'P|' + c;
 const nPuntos = R => new Set(R.map(r => llavePunto(r.cliente, r.clase))).size;
 // Regla del tablero: "clientes" = solo los puntos clasificados como Cliente; "puntos" = todos los lugares (clientes, sedes y otros)
 function desglosePuntos(R){
-  const n = c => new Set(R.filter(r=>r.clase===c).map(r=>r.cliente)).size, nC = nClientesFisicos(R), nS = n('Sede'), nO = n('Laboratorio de referencia') + n('Proceso interno'), tot = nC + nS + nO;
-  return {tot, nC, nS, nO, txt: `${fmtN(nC)} ${nC === 1 ? 'cliente' : 'clientes'}, ${fmtN(nS)} ${nS === 1 ? 'sede' : 'sedes'}${nO ? ` y ${fmtN(nO)} ${nO === 1 ? 'otro' : 'otros'}` : ''}`};
+  const T = c => nGrupoTotal(c), nC = T('Cliente'), nS = T('Sede'), nO = T('Laboratorio de referencia') + T('Proceso interno'), tot = nC + nS + nO;
+  const enR = nPuntos(R);
+  return {tot, nC, nS, nO, enR, txt: `${fmtN(nC)} clientes, ${fmtN(nS)} sedes y ${fmtN(nO)} otros${enR < tot ? ` · ${fmtN(enR)} con visitas en el rango` : ''}`};
 }
 // Sedes y clientes: puntos atendidos, visitas y muestras de cada grupo (clasificación del área)
 function rClase(R){
   const COL = {'Cliente':css('--accent'), 'Sede':css('--accent-2'), 'Laboratorio de referencia':css('--c5'), 'Proceso interno':css('--muted')};
   const G = CLASES.map(c => { const rs = R.filter(r=>r.clase===c);
-    return {c, puntos: c === 'Cliente' ? nClientesFisicos(rs) : new Set(rs.map(r=>r.cliente.toUpperCase())).size, nombres:new Set(rs.map(r=>r.cliente)).size, vis:rs.length, mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}; });
+    return {c, puntos: nGrupo(rs, c), nombres:new Set(rs.map(r=>r.cliente)).size, vis:rs.length, mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}; });
   const muT = G.reduce((s,g)=>s+g.mu,0);
   const nom = {'Cliente':['Clientes','clientes'], 'Sede':['Sedes','sedes'], 'Laboratorio de referencia':['Laboratorios de referencia','laboratorios'], 'Proceso interno':['Procesos internos','puntos internos']};
-  kpis('kClase', G.map(g => [nom[g.c][0], `${fmtN(g.puntos)}`, `${fmtN(g.mu)} muestras (${fmtP(pct(g.mu, muT))}) · ${fmtN(g.vis)} visitas`]));
+  kpis('kClase', G.map(g => { const nT = nGrupoTotal(g.c), e = enRango(g.puntos, nT);
+    return [nom[g.c][0], fmtN(nT), `${e ? e + ' · ' : ''}${fmtN(g.mu)} muestras (${fmtP(pct(g.mu, muT))}) · ${fmtN(g.vis)} visitas`]; }));
   // Cada tarjeta es un botón: filtra todo el tablero por ese grupo (clic de nuevo para quitar el filtro)
   [...$('kClase').children].forEach((el, i) => { const c = G[i].c; el.dataset.clase = c; el.setAttribute('role','button'); el.tabIndex = 0;
     el.title = F.clase === c ? 'Quitar filtro' : 'Filtrar por ' + nom[c][0].toLowerCase(); el.classList.toggle('on', F.clase === c); el.classList.toggle('off', !!F.clase && F.clase !== c); });
   mk('chClase', {type:'bar', data:{labels:G.map(g=>nom[g.c][0]), datasets:[{label:'Muestras', data:G.map(g=>g.mu), backgroundColor:G.map(g=>COL[g.c]), borderRadius:3,
-      datalabels:{anchor:'end', align:'end', formatter:(v,c)=>`${fmtN(v)} · ${fmtN(G[c.dataIndex].puntos)} ${nom[G[c.dataIndex].c][1]}`}}]},
+      datalabels:{anchor:'end', align:'end', formatter:(v,c)=>`${fmtN(v)} · ${fmtN(nGrupoTotal(G[c.dataIndex].c))} ${nom[G[c.dataIndex].c][1]}`}}]},
     options:{indexAxis:'y', layout:{padding:{right:150}}, onClick:(e,el)=>{ if(el.length) setF('clase', G[el[0].index].c); },
-      plugins:{legend:{display:false}, tooltip:Object.assign(tt(),{callbacks:{label:c=>{ const g=G[c.dataIndex]; return ` ${fmtN(g.mu)} muestras · ${fmtN(g.puntos)} ${nom[g.c][1]} · ${fmtN(g.vis)} visitas`; }}})},
+      plugins:{legend:{display:false}, tooltip:Object.assign(tt(),{callbacks:{label:c=>{ const g=G[c.dataIndex]; return ` ${fmtN(g.mu)} muestras · ${fmtN(nGrupoTotal(g.c))} ${nom[g.c][1]} (${fmtN(g.puntos)} con visitas en el rango) · ${fmtN(g.vis)} visitas`; }}})},
       scales:{x:{beginAtZero:true, ticks:{color:css('--muted')}, grid:{color:css('--line')}}, y:{ticks:{color:css('--muted')}, grid:{display:false}}}}});
   // Agrupación elegida: día, semana (desde el lunes) o mes
   const gr = $('claseGrano').value || 'semana';
@@ -2009,17 +2022,22 @@ function dcMostrar(){
   $('dcTitle').textContent = ru ? `Muestras y costo por cliente · ${titleCase(ru)}` : 'Muestras y costo por cliente';
   const caro = L.filter(x=>x.cpm!=null && x.muC>=5).sort((a,b)=>b.cpm-a.cpm)[0];
   kpis('dcK', [
-    [$('dcClase').value === 'Cliente' ? 'Clientes' : $('dcClase').value === 'Sede' ? 'Sedes' : 'Puntos', fmtN(new Set(L.map(x=>llavePunto(x.c, x.clase))).size), `${rango}${ru ? ' · ruta ' + titleCase(ru) : ' · todas las rutas'}`],
+    (() => { const n = new Set(L.map(x=>llavePunto(x.c, x.clase))).size, rut = `${ru ? ' · ruta ' + titleCase(ru) : ' · todas las rutas'}`;
+      const cl = $('dcClase').value, nT = cl ? nGrupoTotal(cl) : nPuntosTotal();
+      const lbl = {'Cliente':'Clientes','Sede':'Sedes','Laboratorio de referencia':'Laboratorios de referencia','Proceso interno':'Procesos internos'}[cl] || 'Puntos';
+      return [lbl, fmtN(nT), `${n < nT ? `${fmtN(n)} con visitas ` : ''}${rango}${rut}`]; })(),
     ['Muestras recogidas', fmtN(mTot), `${fmtN(vTot)} visitas`],
     ['Costo del mensajero', fmtCOP(cTot), [visJ ? `${fmtN(visJ)} visitas de ${PERCAPITA_EXCLUIDOS.join(', ')} sin costo (dato del laboratorio)` : '', sinV - visJ ? `${fmtN(sinV - visJ)} visitas de mensajeros sin valor` : ''].filter(Boolean).join(' · ') || 'todas las visitas valoradas'],
     ['Valor promedio por tubo', fmtCOP(mC ? cTot/mC : null), `costo promedio por visita ${fmtCOP(vTot - sinV ? cTot/(vTot - sinV) : null)}`],
     ['Cliente con mayor costo', L.length ? L[0].c : '–', L.length ? `${fmtCOP(L[0].costo)} · ${fmtN(L[0].mu)} muestras` : '', 'amber'],
-    ['Mayor valor por tubo', caro ? caro.c : '–', caro ? `${fmtCOP(caro.cpm)} por tubo · ${fmtN(caro.muC)} muestras (mín. 5)` : '', 'bad'],
-    // Ítem aparte: lo que recoge el mensajero sin costo compartido (cuenta en clientes, sedes, visitas y muestras; su costo es dato del laboratorio)
-    ...(() => { const J = RD.filter(r=>excluidoPc(r.conductor)); if (!J.length) return [];
-      const nC = nClientesFisicos(J), nS = new Set(J.filter(r=>r.clase==='Sede').map(r=>r.cliente)).size, nO = new Set(J.filter(r=>r.clase!=='Cliente' && r.clase!=='Sede').map(r=>r.cliente)).size;
-      return [[`Visitas de ${PERCAPITA_EXCLUIDOS.join(', ')}`, fmtN(J.length), `${fmtN(J.reduce((s,r)=>s+(r.muestras||0),0))} muestras · ${fmtN(nC)} clientes · ${fmtN(nS)} sedes${nO ? ` · ${fmtN(nO)} otros` : ''} · costo: dato del laboratorio`]]; })()
+    ['Mayor valor por tubo', caro ? caro.c : '–', caro ? `${fmtCOP(caro.cpm)} por tubo · ${fmtN(caro.muC)} muestras (mín. 5)` : '', 'bad']
   ]);
+  // Ítem aparte, debajo de las 6 tarjetas (mismo formato de antes): lo que recoge el mensajero sin costo compartido.
+  // Sus visitas cuentan en clientes, sedes, visitas y muestras; su costo es dato del laboratorio.
+  { const J = RD.filter(r=>excluidoPc(r.conductor));
+    const nC = nClientesFisicos(J), nS = new Set(J.filter(r=>r.clase==='Sede').map(r=>r.cliente)).size, nO = new Set(J.filter(r=>r.clase!=='Cliente' && r.clase!=='Sede').map(r=>r.cliente)).size;
+    $('dcJ').hidden = !J.length;
+    $('dcJ').innerHTML = J.length ? `<b>Visitas de ${esc(PERCAPITA_EXCLUIDOS.join(', '))}:</b> ${fmtN(J.length)} visitas · ${fmtN(J.reduce((s,r)=>s+(r.muestras||0),0))} muestras · ${fmtN(nC)} clientes · ${fmtN(nS)} sedes${nO ? ` · ${fmtN(nO)} otros` : ''} — incluidas en las cifras de arriba, sin costo (dato del laboratorio)` : ''; }
   // Gráfico: los 20 clientes de mayor costo (barras) con sus muestras (puntos)
   const T = L.slice(0, 20);
   $('dcSub').textContent = `${T.length < L.length ? `Los ${T.length} de mayor costo, de ${fmtN(L.length)} nombres en la lista` : `${fmtN(L.length)} nombres en la lista`} · barras = costo del mensajero · puntos = muestras recogidas · ${rango}`;
@@ -3367,7 +3385,7 @@ function rNo(){
   $('noCliSub').textContent = `Cantidad de visitas “No hay” · pérdida estimada ${rangoPerd}${notaOct}`;
   kpis('kNo', [
     ['Visitas sin entrega', fmtN(N.length), fmtP(pct(N.length,n))+' de las visitas · resultado “No hay” (columna R)', pct(N.length,n)>20?'bad':''],
-    ['Puntos afectados', fmtN(nPAfect), `de ${fmtN(nPuntos(R))} puntos atendidos (clientes, sedes y otros)`],
+    ['Puntos afectados', fmtN(nPAfect), `de ${fmtN(nPuntosTotal())} puntos (clientes, sedes y otros)`],
     ['Puntos críticos', fmtN(crit.length), '≥ 50 % de visitas sin entrega (mín. 5 visitas)', crit.length?'bad':''],
     ['Visitas sin entrega por día', fmtD(opDays.length ? N.length/opDays.length : null), `promedio en ${opDays.length} días de operación`],
     ['Pérdida estimada', hayValores ? fmtCOP(perdTot) : '–', hayValores ? `${fmtCOP(perdVis ? perdTot/perdVis : null)} por visita · ${fmtN(perdVis)} de ${fmtN(N.length)} visitas valoradas · ${rangoPerd}` : 'sin valores de mensajeros en esta versión', perdTot ? 'bad' : ''],
