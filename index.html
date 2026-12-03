@@ -3463,9 +3463,9 @@ function rRutas(){
     cond:[...new Set(rs.map(r=>r.conductor))].join(', '), porDia: rs.length/new Set(rs.map(r=>r.dia)).size,
     cp:cumpPct(rs), tL:median(rs.map(r=>r.tL).filter(clean)), tS:median(rs.map(r=>r.tS).filter(clean)),
     no:pct(rs.filter(r=>r.noEntrega).length, rs.length), urg:rs.filter(r=>r.urg).length, fuera:rs.filter(r=>r.fueraCat).length,
-    nov:rs.filter(r=>!/^sin novedad$/i.test(r.novedad)).length, mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}));
+    nov:rs.filter(r=>!/^(sin novedad|sin dato)$/i.test(r.novedad)).length, mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}));
   const best = rows.filter(r=>r.n>=20).sort((a,b)=>(b.cp||0)-(a.cp||0));
-  const nov = R.filter(r=>!/^sin novedad$/i.test(r.novedad)).length;
+  const nov = R.filter(r=>!/^(sin novedad|sin dato)$/i.test(r.novedad)).length;
   kpis('kRutas', [
     ['Rutas activas', fmtN(rows.length), `${fmtN(nConductores(R))} mensajeros titulares`],
     ['Mejor cumplimiento', best.length ? fmtP(best[0].cp) : '–', best.length ? best[0].ruta : '', 'good'],
@@ -3482,7 +3482,7 @@ function rRutas(){
     {k:'urg', l:'Urgencias', r:1}, {k:'nov', l:'Novedades', r:1}, {k:'mu', l:'Muestras', r:1, h:r=>fmtN(r.mu)}, {k:'cond', l:'Conductor(es)', wrap:1}
   ], rows, {def:{k:'n',dir:-1}, onRow:r=>setF('ruta', r.ruta), selVal:r=>r.ruta===F.ruta});
   const rutas = rows.sort((a,b)=>b.n-a.n).map(r=>r.ruta), byR = groupBy(R, r=>r.ruta);
-  const ev = [['Llegada tarde', r=>cumple(r)===false, css('--bad')], ['No hay', r=>r.noEntrega, css('--c3')], ['Urgencia', r=>r.urg, css('--c6')], ['Novedad registrada', r=>!/^sin novedad$/i.test(r.novedad), css('--c5')]];
+  const ev = [['Llegada tarde', r=>cumple(r)===false, css('--bad')], ['No hay', r=>r.noEntrega, css('--c3')], ['Urgencia', r=>r.urg, css('--c6')], ['Novedad registrada', r=>!/^(sin novedad|sin dato)$/i.test(r.novedad), css('--c5')]];
   mk('chNovRuta', {type:'bar', data:{labels:rutas, datasets:ev.map(([l,fn,c])=>({label:l, data:rutas.map(x=>byR.get(x).filter(fn).length), backgroundColor:c, borderRadius:2})).filter(d=>d.data.some(v=>v>0))},
     options:{scales:axes({stacked:true}), plugins:{legend:{position:'bottom',labels:{color:css('--muted'),boxWidth:12}}, tooltip:Object.assign(tt(),{mode:'index',intersect:false})}}});
   const nv = sortedEntries(countBy(R, r=>r.novedad+' · '+r.alcance));
@@ -3541,7 +3541,7 @@ function buildAlerts(){
   // Conductores con mediana por encima de la meta
   [...groupBy(R, r=>r.conductor)].forEach(([c, rs]) => { const m = median(rs.map(r=>r.tL).filter(clean)); if (rs.length>=20 && m!=null && m>META.normal) A.push({sev:'warn', t:`${c}: mediana de llegada ${fmtMin(m)}`, d:`Por encima de la meta de ${META.normal} min.`, act:()=>{setF('conductor',c); go('tiempos');}}); });
   // Novedades registradas
-  const nov = R.filter(r=>!/^sin novedad$/i.test(r.novedad));
+  const nov = R.filter(r=>!/^(sin novedad|sin dato)$/i.test(r.novedad));
   if (nov.length) A.push({sev:'warn', t:`${nov.length} servicios con novedad registrada`, d:sortedEntries(countBy(nov, r=>r.novedad)).slice(0,3).map(e=>`${e[0]} (${e[1]})`).join(', '), act:()=>go('rutas')});
   // Calidad del dato
   const at = R.filter(r=>(r.tL||0)>OUTLIER_MIN || (r.tS||0)>OUTLIER_MIN).length, mx = R.filter(r=>(r.muestras||0)>200).length;
