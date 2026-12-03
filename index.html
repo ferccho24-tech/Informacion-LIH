@@ -1259,11 +1259,15 @@ const sortedEntries = m => [...m].sort((a,b)=>b[1]-a[1]);
 
 // Clasificación de cada punto (Sede / Cliente / otros) definida por el área (archivo clasificacion.xlsx, 30/11/2026).
 // Los que no aparecen aquí son "Cliente"; un nombre nuevo con cara de gestión interna queda como "Proceso interno".
-// Nombres unificados por el área (clasificacion.xlsx, 30/11/2026): escritura de la hoja (sin tildes, en mayúsculas) → nombre que se muestra
+// Nombres unificados por el área (clasificacion.xlsx, 30/11/2026; sedes confirmadas 03/12/2026): escritura de la hoja (sin tildes, en mayúsculas) → nombre que se muestra
 const ALIAS_CLI = {"JAVE COMPENSAR": "JAVE COMPENSAR", "JAVERIANA": "JAVE SALUD JAVERIANA", "MARLY": "SEDE MARLY", "DINAMICA": "AYUDAS SURA", "SOLUCLAB NORTE": "SOLUCLAB CHICO", "MONICA BASTIDAS KENNEDY": "MONICA BASTIDAS KENNEDY", "DRA ADRIANA JANNETH MUNOZ": "DRA ADRIANA JANNETH MUÑOZ", "SYNLAB": "SYN LAB", "PILAR CANON": "PILAR CAÑON", "HAROL CABALLERO ADICIONAL": "HAROL CABALLERO SEGUNDA SEDE", "BOLIVAR METROPOLIS": "METROPOLIS BOLIVAR", "FUNDACION MEDICA SANTA MARIA VIRGEN": "FUNDACION MEDICA SANTA MARIA VIRGEN", "SANTA BEATRIZ": "LABORATORIO SANTA BEATRIZ", "CLINICA OCCIDENTE BOGOTA": "CLINICA OCCIDENTE", "SOCIEDAD PEDIATRICA DE LOS ANDES": "SOCIEDAD PEDIATRICA DE LOS ANDES", "CENTRO DE INVESTIGACIONES ONCOLOGICAS CLINICA SAN DIEGO CIOSAD S.A.S": "CENTRO INTEGRAL DE INNOVACION Y TECNOLOGIA CLINICA ONKOS SAS", "BANCO AGRARIO": "banco agrario", "CLINICA DE OCCIDENTE": "CLINICA OCCIDENTE", "DR CASTANEDA": "DR CASTAÑEDA", "HENDERSON MEDICAL": "HENDERSON MEDICAL", "AYUDAS DIAGNOSTICAS": "AYUDAS SURA", "SOCIEDAD PEDIATRICA DE OS ANDES": "SOCIEDAD PEDIATRICA DE LOS ANDES", "FUNDACION SANTAFE": "FUNDACION SANTA FE", "GENETIX S A S 9AM": "GENETIX", "LEGALIZAR CAJA": "LEGALIZAR CAJA", "VISITA PRUEBA SOACHA": "VISITA PRUEBA SOACHA"};
 const claveCli = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
-function unificarCliente(nombre){ const k = claveCli(nombre); return ALIAS_CLI[k] || nombre; }
-const CLASIF = {"PROCESOS": "Proceso interno", "CENTRAL": "Laboratorio de referencia", "H Y H": "Laboratorio de referencia", "ALLIANZ NORTE": "Sede", "ALLIANZ SALITRE": "Sede", "SANTA BARBARA": "Sede", "CIMA": "Sede", "CENTRO INTERNACIONAL": "Sede", "TORRE CENTRAL": "Sede", "JAVE COMPENSAR": "Sede", "SALITRE LIH": "Sede", "JAVE SALUD JAVERIANA": "Sede", "METROPOLIS BOLIVAR": "Sede", "COUNTRY ALMIRANTE": "Sede", "HIELO SECO": "Proceso interno", "SEDE MARLY": "Sede", "CENTRO BOLIVAR": "Sede", "SEDE BOSQUE BOLIVAR": "Sede", "AMERICAS": "Sede", "CHIA": "Sede", "CLINICOS SAN MARTIN": "Sede", "UNICENTRO": "Sede", "ALLIANZ COUNTRY": "Sede", "LABORATORIO SANTA BEATRIZ": "Sede", "CLINICOS BULEVAR NIZA": "Sede", "PASADENA": "Sede", "ECHAVARRIA": "Laboratorio de referencia", "PASADENA ESPERMOGRAMAS": "Sede", "UNIVERSIDAD NACIONAL": "Laboratorio de referencia", "BANCO AGRARIO": "Proceso interno", "TERMINAL SALITR": "Proceso interno", "LEGALIZAR CAJA": "Proceso interno", "VISITA PRUEBA SOACHA": "Proceso interno"};
+function nombreBase(nombre){ const k = claveCli(nombre); return ALIAS_CLI[k] || nombre; }
+// Nombres oficiales de las sedes (lista del área, 03/12/2026): nombre unificado → nombre que se muestra
+// PASADENA ESPERMOGRAMAS es el mismo lugar que PASADENA (dos tipos de muestra en recorridos distintos): se cuenta como una sola sede
+const NOMBRE_SEDE = {"COUNTRY ALMIRANTE": "COUNTRY A. COLON", "SEDE MARLY": "MARLY", "SALITRE LIH": "SALITRE", "TULAB": "SOACHA - TULAB", "CLINICOS SAN MARTIN": "SAN MARTIN - ECOPETROL", "CLINICOS BULEVAR NIZA": "BULEVAR ECOPETROL", "SEDE BOSQUE BOLIVAR": "BOSQUE BOLIVAR", "CENTRO BOLIVAR": "CENTRO-BOLIVAR", "METROPOLIS BOLIVAR": "METROPOLIS - BOLIVAR", "JAVE COMPENSAR": "JAVESALUD COMPENSAR", "ALLIANZ SALITRE": "JAVESALUD ALLIANZ SALITRE", "ALLIANZ NORTE": "JAVESALUD ALLIANZ NORTE", "LABORATORIO SANTA BEATRIZ": "JAVESALUD SANTA BEATRIZ", "JAVE SALUD JAVERIANA": "JAVERIANA", "PASADENA ESPERMOGRAMAS": "PASADENA"};
+function unificarCliente(nombre){ const b = nombreBase(nombre); return NOMBRE_SEDE[claveCli(b)] || b; }
+const CLASIF = {"PROCESOS": "Proceso interno", "CENTRAL": "Laboratorio de referencia", "H Y H": "Laboratorio de referencia", "ALLIANZ NORTE": "Sede", "ALLIANZ SALITRE": "Sede", "SANTA BARBARA": "Sede", "CIMA": "Sede", "CENTRO INTERNACIONAL": "Sede", "TORRE CENTRAL": "Sede", "JAVE COMPENSAR": "Sede", "SALITRE LIH": "Sede", "JAVE SALUD JAVERIANA": "Sede", "METROPOLIS BOLIVAR": "Sede", "COUNTRY ALMIRANTE": "Sede", "HIELO SECO": "Proceso interno", "SEDE MARLY": "Sede", "CENTRO BOLIVAR": "Sede", "SEDE BOSQUE BOLIVAR": "Sede", "AMERICAS": "Sede", "CHIA": "Sede", "CLINICOS SAN MARTIN": "Sede", "UNICENTRO": "Sede", "ALLIANZ COUNTRY": "Sede", "LABORATORIO SANTA BEATRIZ": "Sede", "CLINICOS BULEVAR NIZA": "Sede", "PASADENA": "Sede", "ECHAVARRIA": "Laboratorio de referencia", "PASADENA ESPERMOGRAMAS": "Sede", "UNIVERSIDAD NACIONAL": "Laboratorio de referencia", "BANCO AGRARIO": "Proceso interno", "TERMINAL SALITR": "Proceso interno", "LEGALIZAR CAJA": "Proceso interno", "VISITA PRUEBA SOACHA": "Proceso interno", "BOSQUE": "Sede", "CMC": "Sede", "TULAB": "Sede", "REPROTEC": "Sede", "COUNTRY A. COLON": "Sede", "MARLY": "Sede", "SALITRE": "Sede", "SOACHA - TULAB": "Sede", "SAN MARTIN - ECOPETROL": "Sede", "BULEVAR ECOPETROL": "Sede", "BOSQUE BOLIVAR": "Sede", "CENTRO-BOLIVAR": "Sede", "METROPOLIS - BOLIVAR": "Sede", "JAVESALUD COMPENSAR": "Sede", "JAVESALUD ALLIANZ SALITRE": "Sede", "JAVESALUD ALLIANZ NORTE": "Sede", "JAVESALUD SANTA BEATRIZ": "Sede", "JAVERIANA": "Sede"};   // sedes confirmadas por el área el 03/12/2026 (se sumaron BOSQUE, CMC, TULAB y REPROTEC)
 const CLASES = ['Cliente','Sede','Laboratorio de referencia','Proceso interno'];   // Procesos, hielo seco, terminal, banco, caja = proceso interno
 function claseDe(nombre){ const k = claveCli(nombre); return CLASIF[k] || (tipoCliente(k) === 'Sede / gestión interna' ? 'Proceso interno' : 'Cliente'); }
 // Segmento del cliente por su nombre (si la hoja trae "tipo cliente", se usa ese)
@@ -1315,7 +1319,7 @@ function normRow(r){
   const tipo = tipoRaw ? tipoRaw.charAt(0).toUpperCase()+tipoRaw.slice(1).toLowerCase() : 'Sin dato';
   const obs = /URGEN/i.test(obsRaw) ? 'Urgencia' : /ADIC/i.test(obsRaw) ? 'Adicional' : 'Programado';
   const mu = g('cantidad muestras - finalizado').replace(',','.');
-  const cliente = unificarCliente(g('nombre cliente').replace(/\s+/g,' ').trim()) || 'Sin cliente';
+  const clienteHoja = g('nombre cliente').replace(/\s+/g,' ').trim(), cliente = unificarCliente(clienteHoja) || 'Sin cliente';
   const tc = g('tipo cliente') || g('tipo de cliente');
   return {
     estado: g('estado') || 'Sin dato', cliente, novedad: g('novedad') || 'Sin dato', alcance: g('alcance de novedad') || 'Sin dato',
@@ -1328,7 +1332,7 @@ function normRow(r){
     tipo, urg: obs==='Urgencia' || tipo==='Urgencia',
     enFecha: fi && fecha ? dKey(fi) === dKey(fecha) : null,
     muestras: /^\d+(\.\d+)?$/.test(mu) ? +mu : null,
-    tipoCli: tc || tipoCliente(cliente), clase: claseDe(cliente),
+    tipoCli: tc || tipoCliente(nombreBase(clienteHoja) || cliente), clase: claseDe(cliente),
     noEntrega: tipo === 'No hay'
   };
 }
@@ -1424,6 +1428,7 @@ async function load(){
       calcularTitulares(rows);
       PROC = rows.filter(esProcesos);
       ALL = rows.filter(r => !esProcesos(r)); lastOk = new Date();
+      calcPuntosFisicos(ALL);
       $('err').hidden = true;
       fillSelects();
       const days = [...new Set(ALL.map(r=>r.dia))].sort();
@@ -1639,11 +1644,41 @@ function renderView(){
   aplicarSoloGraficas(view);
 }
 
+// Clientes por PUNTO FÍSICO (pedido del área, 03/12/2026): dos nombres en la misma dirección son un solo cliente
+// (p. ej. ZERBIT y DRA SONIA JATER en la calle 145 91 19, o el mismo cliente escrito de dos formas).
+// La dirección se reduce a vía + 3 números (sin piso, consultorio, oficina ni local); sin dirección clara se usa el nombre.
+const MISMO_PUNTO = {'MARILUZ GIL CANO':'MARY LUZ GIL CANO', 'ALPHA MEDI':'ALPHA MEDI SAS'};   // mismo cliente sin dirección comparable
+let PF = new Map();
+function dirBase(d){
+  d = String(d||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  d = d.split(/\b(?:piso|p\d+|con|cons|consultorio|ofc|of|oficina|local|apto|ap|torre|edificio|ctro|barrio|int|unidad|parque)\b/)[0];
+  const t = /\b(carrera|cra|kr|cr|ak)\b/.test(d) ? 'cra' : /\b(calle|cl|cll|ac)\b/.test(d) ? 'calle' : /\b(transversal|tranv|tv)\b/.test(d) ? 'tv' : /diagonal/.test(d) ? 'dg' : '';
+  const n = d.match(/\d+[a-z]?(?![a-z])/g) || [];
+  return n.length >= 3 ? `${t} ${n.slice(0,3).join(' ')}` : '';
+}
+function calcPuntosFisicos(rows){
+  PF = new Map();
+  for (const [c, rs] of groupBy(rows.filter(r=>r.clase==='Cliente'), r=>r.cliente)){
+    const dir = sortedEntries(countBy(rs.filter(r=>r.direccion), r=>r.direccion))[0];
+    PF.set(c, dirBase(dir ? dir[0] : '') || claveCli(c));
+  }
+  for (const [a, b] of Object.entries(MISMO_PUNTO)) if (PF.has(a) && PF.has(b)) PF.set(a, PF.get(b));
+}
+const puntoFisico = c => PF.get(c) || claveCli(c);
+const nClientesFisicos = R => new Set(R.filter(r=>r.clase==='Cliente').map(r=>puntoFisico(r.cliente))).size;
+// Llave de conteo única para todo el tablero: un cliente = su dirección; sede u otro = su nombre (así "clientes" y "puntos" cuadran en todas las tarjetas)
+const llavePunto = (c, clase) => clase === 'Cliente' ? 'C|' + puntoFisico(c) : 'P|' + c;
+const nPuntos = R => new Set(R.map(r => llavePunto(r.cliente, r.clase))).size;
+// Regla del tablero: "clientes" = solo los puntos clasificados como Cliente; "puntos" = todos los lugares (clientes, sedes y otros)
+function desglosePuntos(R){
+  const n = c => new Set(R.filter(r=>r.clase===c).map(r=>r.cliente)).size, nC = nClientesFisicos(R), nS = n('Sede'), nO = n('Laboratorio de referencia') + n('Proceso interno'), tot = nC + nS + nO;
+  return {tot, nC, nS, nO, txt: `${fmtN(nC)} ${nC === 1 ? 'cliente' : 'clientes'}, ${fmtN(nS)} ${nS === 1 ? 'sede' : 'sedes'}${nO ? ` y ${fmtN(nO)} ${nO === 1 ? 'otro' : 'otros'}` : ''}`};
+}
 // Sedes y clientes: puntos atendidos, visitas y muestras de cada grupo (clasificación del área)
 function rClase(R){
   const COL = {'Cliente':css('--accent'), 'Sede':css('--accent-2'), 'Laboratorio de referencia':css('--c5'), 'Proceso interno':css('--muted')};
   const G = CLASES.map(c => { const rs = R.filter(r=>r.clase===c);
-    return {c, puntos:new Set(rs.map(r=>r.cliente.toUpperCase())).size, vis:rs.length, mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}; });
+    return {c, puntos: c === 'Cliente' ? nClientesFisicos(rs) : new Set(rs.map(r=>r.cliente.toUpperCase())).size, nombres:new Set(rs.map(r=>r.cliente)).size, vis:rs.length, mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}; });
   const muT = G.reduce((s,g)=>s+g.mu,0);
   const nom = {'Cliente':['Clientes','clientes'], 'Sede':['Sedes','sedes'], 'Laboratorio de referencia':['Laboratorios de referencia','laboratorios'], 'Proceso interno':['Procesos internos','puntos internos']};
   kpis('kClase', G.map(g => [nom[g.c][0], `${fmtN(g.puntos)}`, `${fmtN(g.mu)} muestras (${fmtP(pct(g.mu, muT))}) · ${fmtN(g.vis)} visitas`]));
@@ -1894,24 +1929,24 @@ function cmMostrar(){
   for (const r of R) {
     if (r.ruta === RUTA_ADMIN || r.ruta === RUTA_CHIA || esRutaEspecial(r.ruta)) continue;
     const s = SAL.get(sinTilde(r.conductor)); if (!s) continue;
-    const o = Ru.get(r.ruta) || {ru:r.ruta, costo:0, t:0, d:new Set(), mens:new Set(), cli:new Set()};
-    o.costo += s.v / DIAS_MES / visDia.get(r.conductor+'|'+r.dia); o.t += r.muestras; o.d.add(r.dia); o.mens.add(r.conductor); o.cli.add(r.cliente);
+    const o = Ru.get(r.ruta) || {ru:r.ruta, costo:0, t:0, d:new Set(), mens:new Set(), cli:new Set(), sed:new Set()};
+    o.costo += s.v / DIAS_MES / visDia.get(r.conductor+'|'+r.dia); o.t += r.muestras; o.d.add(r.dia); o.mens.add(r.conductor); if (r.clase === 'Cliente') o.cli.add(puntoFisico(r.cliente)); else if (r.clase === 'Sede') o.sed.add(r.cliente);
     Ru.set(r.ruta, o);
   }
-  const RuL = [...Ru.values()].map(o => ({...o, d:o.d.size, nm:o.mens.size, nc:o.cli.size, tit:TITULARES.get(o.ru) || '–', cpt: o.t ? o.costo/o.t : null})).filter(o => o.cpt != null).sort((a,b)=>a.cpt-b.cpt);
+  const RuL = [...Ru.values()].map(o => ({...o, d:o.d.size, nm:o.mens.size, nc:o.cli.size, ns:o.sed.size, tit:TITULARES.get(o.ru) || '–', cpt: o.t ? o.costo/o.t : null})).filter(o => o.cpt != null).sort((a,b)=>a.cpt-b.cpt);
   const ruC = RuL.reduce((s,o)=>s+o.costo,0), ruT = RuL.reduce((s,o)=>s+o.t,0), cptProm = ruT ? ruC/ruT : 0;
   $('cmRuSub').textContent = `Promedio ${fmtCOP(cptProm)} por tubo · ${RuL.length} rutas fijas, sin Chía (su titular no tiene valor) ni Mensajero administrativo · verde = más barata que el promedio, naranja = más cara`;
   $('cmRuWrap').style.height = Math.max(220, RuL.length*30 + 60) + 'px';
-  mk('chCmRu', {type:'bar', data:{labels:RuL.map(o=>`${titleCase(o.ru)} · ${fmtN(o.t)} muestras · ${fmtN(o.nc)} clientes`), datasets:[
+  mk('chCmRu', {type:'bar', data:{labels:RuL.map(o=>`${titleCase(o.ru)} · ${fmtN(o.t)} muestras · ${fmtN(o.nc)} clientes · ${fmtN(o.ns)} sedes`), datasets:[
       {label:'Costo por tubo', data:RuL.map(o=>Math.round(o.cpt)), backgroundColor:RuL.map(o=>o.cpt<=cptProm?css('--good'):css('--accent-2')), borderRadius:3, datalabels:{formatter:v=>fmtCOP(v)}},
       {type:'line', label:`Promedio ${fmtCOP(cptProm)}`, data:RuL.map(()=>Math.round(cptProm)), borderColor:css('--ink'), borderDash:[6,4], borderWidth:1.5, pointRadius:0}]},
     options:{indexAxis:'y', plugins:{legend:leyenda, tooltip:Object.assign(tt(),{callbacks:{label:c=>c.datasetIndex ? c.dataset.label : `${fmtCOP(c.raw)} por tubo`, afterLabel:c=>{ if (c.datasetIndex) return ''; const o = RuL[c.dataIndex]; return `${fmtCOP(o.costo)} · ${fmtN(o.t)} muestras · ${fmtN(o.nc)} clientes · ${o.d} días · titular ${o.tit}`; }}})},
       scales:ejes('pesos por tubo')}});
   table('tCmRu', [
     {k:'ru', l:'Ruta', h:r=>esc(titleCase(r.ru))}, {k:'tit', l:'Titular'}, {k:'nm', l:'Mensajeros', r:1}, {k:'d', l:'Días', r:1},
-    {k:'t', l:'Muestras (tubos)', r:1, h:r=>`<b>${fmtN(r.t)}</b>`}, {k:'nc', l:'Clientes', r:1}, {k:'costo', l:'Costo de la ruta', r:1, h:r=>fmtCOP(r.costo)},
+    {k:'t', l:'Muestras (tubos)', r:1, h:r=>`<b>${fmtN(r.t)}</b>`}, {k:'nc', l:'Clientes', r:1}, {k:'ns', l:'Sedes', r:1}, {k:'costo', l:'Costo de la ruta', r:1, h:r=>fmtCOP(r.costo)},
     {k:'cpt', l:'Costo por tubo', r:1, h:r=>`<span class="${r.cpt<=cptProm?'okc':'late'}">${fmtCOP(r.cpt)}</span>`}
-  ], RuL, {def:{k:'cpt', dir:1}, foot:['Total', '', '', '', fmtN(ruT), fmtN(new Set(RuL.flatMap(o=>[...o.cli])).size), fmtCOP(ruC), fmtCOP(cptProm)]});
+  ], RuL, {def:{k:'cpt', dir:1}, foot:['Total', '', '', '', fmtN(ruT), fmtN(new Set(RuL.flatMap(o=>[...o.cli])).size), fmtN(new Set(RuL.flatMap(o=>[...o.sed])).size), fmtCOP(ruC), fmtCOP(cptProm)]});
   // Cuadro
   $('cmInfo').textContent = `Costo por día = valor mensual ÷ ${DIAS_MES} días (lunes a sábado) · costo del periodo = costo por día × días trabajados` + (sinV.length ? ` · sin valor registrado: ${sinV.map(x=>x.c).join(', ')}` : '');
   table('tCm', [
@@ -1928,8 +1963,9 @@ function cmMostrar(){
    en la ruta y las fechas elegidas. Costo por muestra = costo del cliente ÷ sus muestras. */
 function dcBase(){
   const d0 = $('dcDesde').value, d1 = $('dcHasta').value, ru = $('dcRuta').value, cl = $('dcClase').value;
-  // Sin los mensajeros excluidos (Jesús Montealegre): el cliente no comparte esos datos
-  return ALL.filter(r => !excluidoPc(r.conductor) && (!d0 || r.dia >= d0) && (!d1 || r.dia <= d1) && (!ru || r.ruta === ru) && (!cl || r.clase === cl));
+  // Todos los clientes y visitas. Las visitas de Jesús Montealegre entran en clientes, visitas y muestras,
+  // pero NO en costos: ese valor no lo comparte el laboratorio (su costo queda vacío y sus muestras no entran al valor por tubo)
+  return ALL.filter(r => (!d0 || r.dia >= d0) && (!d1 || r.dia <= d1) && (!ru || r.ruta === ru) && (!cl || r.clase === cl));
 }
 function dcAbrir(){
   const dias = [...new Set(ALL.map(r=>r.dia))].sort();
@@ -1951,36 +1987,42 @@ function dcFilas(){
   const rows = [...groupBy(R, r=>r.cliente)].map(([c, rs]) => {
     let cos = 0, val = 0; for (const r of rs) { const x = costo(r); if (x != null) { cos += x; val++; } }
     const mu = rs.reduce((s,r)=>s+(r.muestras||0),0), no = rs.filter(r=>r.noEntrega).length;
+    // muestras para el valor por tubo: sin las de los mensajeros sin costo compartido (igual que antes de incluirlos)
+    const muC = rs.filter(r=>!excluidoPc(r.conductor)).reduce((s,r)=>s+(r.muestras||0),0), visJ = rs.filter(r=>excluidoPc(r.conductor)).length;
     // Rutas principales: rutas fijas que hacen al menos el 20 % de las visitas del cliente (sin urgencias, adicionales ni visitas sueltas)
     const fij = conRuta(rs).filter(r => r.ruta !== RUTA_ADMIN && r.ruta !== 'Sin ruta');
     const rc = sortedEntries(countBy(fij, r=>r.ruta));
     const rutas = rc.filter(e => e[1] >= fij.length * .2).map(e=>e[0]);
     if (!rutas.length && rc.length) rutas.push(rc[0][0]);
     return {c, clase: rs[0].clase, rutas: rutas.map(titleCase).join(', ') || (conRuta(rs).length ? titleCase(RUTA_ADMIN) : 'Domingo / festivo'), vis: rs.length, dias: new Set(rs.map(r=>r.dia)).size, mu, no,
-      costo: cos, sinValor: rs.length - val, cpm: mu ? cos/mu : null, cpv: val ? cos/val : null};
+      costo: cos, sinValor: rs.length - val, visJ, muC, cpm: muC ? cos/muC : null, cpv: val ? cos/val : null};
   });
   return {R, rows};
 }
 function dcMostrar(){
-  const {rows} = dcFilas();
+  const {R: RD, rows} = dcFilas();
   const q = $('dcBuscar').value.trim().toLowerCase();
   const L = (q ? rows.filter(x=>x.c.toLowerCase().includes(q)) : rows).sort((a,b)=>b.costo-a.costo);
-  const cTot = L.reduce((s,x)=>s+x.costo,0), mTot = L.reduce((s,x)=>s+x.mu,0), vTot = L.reduce((s,x)=>s+x.vis,0), sinV = L.reduce((s,x)=>s+x.sinValor,0);
+  const cTot = L.reduce((s,x)=>s+x.costo,0), mTot = L.reduce((s,x)=>s+x.mu,0), mC = L.reduce((s,x)=>s+x.muC,0), vTot = L.reduce((s,x)=>s+x.vis,0), sinV = L.reduce((s,x)=>s+x.sinValor,0), visJ = L.reduce((s,x)=>s+x.visJ,0);
   const d0 = $('dcDesde').value, d1 = $('dcHasta').value, ru = $('dcRuta').value;
   const rango = d0 && d1 ? (d0 === d1 ? `del ${fDia(d0)}` : `del ${fDia(d0)} al ${fDia(d1)}`) : '';
   $('dcTitle').textContent = ru ? `Muestras y costo por cliente · ${titleCase(ru)}` : 'Muestras y costo por cliente';
-  const caro = L.filter(x=>x.cpm!=null && x.mu>=5).sort((a,b)=>b.cpm-a.cpm)[0];
+  const caro = L.filter(x=>x.cpm!=null && x.muC>=5).sort((a,b)=>b.cpm-a.cpm)[0];
   kpis('dcK', [
-    ['Clientes', fmtN(L.length), `${rango}${ru ? ' · ruta ' + titleCase(ru) : ' · todas las rutas'}`],
+    [$('dcClase').value === 'Cliente' ? 'Clientes' : $('dcClase').value === 'Sede' ? 'Sedes' : 'Puntos', fmtN(new Set(L.map(x=>llavePunto(x.c, x.clase))).size), `${rango}${ru ? ' · ruta ' + titleCase(ru) : ' · todas las rutas'}`],
     ['Muestras recogidas', fmtN(mTot), `${fmtN(vTot)} visitas`],
-    ['Costo del mensajero', fmtCOP(cTot), sinV ? `${fmtN(sinV)} visitas de mensajeros sin valor no se suman` : 'todas las visitas valoradas'],
-    ['Valor promedio por tubo', fmtCOP(mTot ? cTot/mTot : null), `costo promedio por visita ${fmtCOP(vTot - sinV ? cTot/(vTot - sinV) : null)}`],
+    ['Costo del mensajero', fmtCOP(cTot), [visJ ? `${fmtN(visJ)} visitas de ${PERCAPITA_EXCLUIDOS.join(', ')} sin costo (dato del laboratorio)` : '', sinV - visJ ? `${fmtN(sinV - visJ)} visitas de mensajeros sin valor` : ''].filter(Boolean).join(' · ') || 'todas las visitas valoradas'],
+    ['Valor promedio por tubo', fmtCOP(mC ? cTot/mC : null), `costo promedio por visita ${fmtCOP(vTot - sinV ? cTot/(vTot - sinV) : null)}`],
     ['Cliente con mayor costo', L.length ? L[0].c : '–', L.length ? `${fmtCOP(L[0].costo)} · ${fmtN(L[0].mu)} muestras` : '', 'amber'],
-    ['Mayor valor por tubo', caro ? caro.c : '–', caro ? `${fmtCOP(caro.cpm)} por tubo · ${fmtN(caro.mu)} muestras (mín. 5)` : '', 'bad']
+    ['Mayor valor por tubo', caro ? caro.c : '–', caro ? `${fmtCOP(caro.cpm)} por tubo · ${fmtN(caro.muC)} muestras (mín. 5)` : '', 'bad'],
+    // Ítem aparte: lo que recoge el mensajero sin costo compartido (cuenta en clientes, sedes, visitas y muestras; su costo es dato del laboratorio)
+    ...(() => { const J = RD.filter(r=>excluidoPc(r.conductor)); if (!J.length) return [];
+      const nC = nClientesFisicos(J), nS = new Set(J.filter(r=>r.clase==='Sede').map(r=>r.cliente)).size, nO = new Set(J.filter(r=>r.clase!=='Cliente' && r.clase!=='Sede').map(r=>r.cliente)).size;
+      return [[`Visitas de ${PERCAPITA_EXCLUIDOS.join(', ')}`, fmtN(J.length), `${fmtN(J.reduce((s,r)=>s+(r.muestras||0),0))} muestras · ${fmtN(nC)} clientes · ${fmtN(nS)} sedes${nO ? ` · ${fmtN(nO)} otros` : ''} · costo: dato del laboratorio`]]; })()
   ]);
   // Gráfico: los 20 clientes de mayor costo (barras) con sus muestras (puntos)
   const T = L.slice(0, 20);
-  $('dcSub').textContent = `${T.length < L.length ? `Los ${T.length} clientes de mayor costo, de ${fmtN(L.length)}` : `${fmtN(L.length)} clientes`} · barras = costo del mensajero · puntos = muestras recogidas · ${rango}`;
+  $('dcSub').textContent = `${T.length < L.length ? `Los ${T.length} de mayor costo, de ${fmtN(L.length)} nombres en la lista` : `${fmtN(L.length)} nombres en la lista`} · barras = costo del mensajero · puntos = muestras recogidas · ${rango}`;
   $('dcWrap').style.height = Math.max(240, T.length*30 + 80) + 'px';
   mk('chDc', {type:'bar', data:{labels:T.map(x=>x.c), datasets:[
       {label:'Costo del mensajero', data:T.map(x=>Math.round(x.costo)), backgroundColor:css('--c6'), borderRadius:3, xAxisID:'x', order:2, datalabels:{formatter:v=>fmtCOP(v)}},
@@ -1992,19 +2034,20 @@ function dcMostrar(){
         x2:{position:'top', beginAtZero:true, suggestedMax:Math.max(0, ...T.map(x=>x.mu)) * 1.3, ticks:{color:css('--accent-2')}, grid:{display:false}, title:{display:true, text:'muestras recogidas', color:css('--accent-2')}},
         y:{ticks:{color:css('--muted'), autoSkip:false}, grid:{display:false}}}}});
   // Valor por tubo: los 20 clientes más caros por tubo (con al menos 5 muestras), frente al promedio
-  const TT = L.filter(x=>x.cpm!=null && x.mu>=5).sort((a,b)=>b.cpm-a.cpm).slice(0,20), prom = mTot ? cTot/mTot : 0;
-  $('dcTuboSub').textContent = `${TT.length} clientes con mayor valor por tubo (mín. 5 muestras) · promedio ${fmtCOP(prom)} · naranja = por encima del promedio, verde = por debajo · ${rango}`;
+  const TT = L.filter(x=>x.cpm!=null && x.muC>=5).sort((a,b)=>b.cpm-a.cpm).slice(0,20), prom = mC ? cTot/mC : 0;
+  $('dcTuboSub').textContent = `${TT.length} puntos con mayor valor por tubo (mín. 5 muestras) · promedio ${fmtCOP(prom)} · naranja = por encima del promedio, verde = por debajo · ${rango}`;
   $('dcTuboWrap').style.height = Math.max(240, TT.length*28 + 70) + 'px';
   mk('chDcTubo', {type:'bar', data:{labels:TT.map(x=>x.c), datasets:[
       {label:'Valor por tubo', data:TT.map(x=>Math.round(x.cpm)), backgroundColor:TT.map(x=>x.cpm<=prom?css('--good'):css('--accent-2')), borderRadius:3, datalabels:{formatter:v=>fmtCOP(v)}},
       {type:'line', label:`Promedio ${fmtCOP(prom)}`, data:TT.map(()=>Math.round(prom)), borderColor:css('--ink'), borderDash:[6,4], borderWidth:1.5, pointRadius:0}]},
     options:{indexAxis:'y', plugins:{legend:{position:'bottom', labels:{color:css('--muted'), boxWidth:12}},
       tooltip:Object.assign(tt(),{callbacks:{label:c=>c.datasetIndex ? ' '+c.dataset.label : ` ${fmtCOP(c.raw)} por tubo`,
-        afterLabel:c=>{ if (c.datasetIndex) return ''; const x = TT[c.dataIndex]; return `${fmtN(x.mu)} muestras · costo del mensajero ${fmtCOP(x.costo)} · ruta ${x.rutas}`; }}})},
+        afterLabel:c=>{ if (c.datasetIndex) return ''; const x = TT[c.dataIndex]; return `${fmtN(x.muC)} muestras con costo · costo del mensajero ${fmtCOP(x.costo)} · ruta ${x.rutas}`; }}})},
       scales:{x:{beginAtZero:true, ticks:{color:css('--muted'), callback:v=>fmtCOP(v)}, grid:{color:css('--line')}}, y:{ticks:{color:css('--muted'), autoSkip:false}, grid:{display:false}}}}});
-  $('dcInfo').textContent = `Costo del mensajero = valor mensual ÷ ${DIAS_MES} días ÷ visitas que hizo ese día, sumado por cliente · valor por tubo = costo del mensajero ÷ muestras recogidas` +
-    (sinV ? ` · ${fmtN(sinV)} visitas de mensajeros sin valor registrado no se suman al costo` : '');
-  const cpmProm = mTot ? cTot/mTot : 0;
+  $('dcInfo').textContent = `Costo del mensajero = valor mensual ÷ ${DIAS_MES} días ÷ visitas que hizo ese día, sumado por cliente · valor por tubo = costo del mensajero ÷ muestras recogidas en visitas con costo` +
+    (visJ ? ` · las visitas de ${PERCAPITA_EXCLUIDOS.join(', ')} cuentan en clientes, visitas y muestras, pero no tienen costo (ese dato es del laboratorio)` : '') +
+    (sinV - visJ ? ` · ${fmtN(sinV - visJ)} visitas de mensajeros sin valor registrado no se suman al costo` : '');
+  const cpmProm = mC ? cTot/mC : 0;
   table('tDc', [
     {k:'c', l:'Cliente'}, {k:'clase', l:'Clasificación'}, {k:'rutas', l:'Ruta', wrap:1}, {k:'vis', l:'Visitas', r:1}, {k:'dias', l:'Días', r:1},
     {k:'mu', l:'Muestras recogidas', r:1, h:r=>`<b>${fmtN(r.mu)}</b>`}, {k:'no', l:'Sin entrega', r:1},
@@ -2012,7 +2055,7 @@ function dcMostrar(){
     {k:'costo', l:'Costo del mensajero', r:1, h:r=>`<b>${fmtCOP(r.costo)}</b>`},
     {k:'cpv', l:'Costo por visita', r:1, h:r=>fmtCOP(r.cpv)}
   ], L, {def:{k:'costo', dir:-1}, empty:'No hay clientes con esta ruta y fechas',
-    foot:['Total', '', '', fmtN(vTot), '', fmtN(mTot), fmtN(L.reduce((s,x)=>s+x.no,0)), fmtCOP(mTot ? cTot/mTot : null), fmtCOP(cTot), fmtCOP(vTot - sinV ? cTot/(vTot - sinV) : null)]});
+    foot:['Total', '', '', fmtN(vTot), '', fmtN(mTot), fmtN(L.reduce((s,x)=>s+x.no,0)), fmtCOP(mC ? cTot/mC : null), fmtCOP(cTot), fmtCOP(vTot - sinV ? cTot/(vTot - sinV) : null)]});
 }
 function dcCsv(){
   const {rows} = dcFilas(), d0 = $('dcDesde').value, d1 = $('dcHasta').value, ru = $('dcRuta').value;
@@ -2622,7 +2665,7 @@ const lista = arr => arr.length <= 1 ? (arr[0]||'') : arr.slice(0,-1).join(', ')
 function rInforme(){
   const R = FILT, n = R.length, days = opDays, nd = days.length;
   if (!n){ $('infLead').textContent = 'No hay servicios con los filtros seleccionados.'; $('infCards').innerHTML=''; $('infHall').innerHTML=''; $('infRec').innerHTML=''; return; }
-  const P = new Set(R.map(r=>r.cliente)).size, C = nConductores(R), K = new Set(conRuta(R).map(r=>r.ruta)).size;
+  const P = desglosePuntos(R).tot, C = nConductores(R), K = new Set(conRuta(R).map(r=>r.ruta)).size;
   const proc = PROC.filter(r => (!F.desde || r.dia >= F.desde) && (!F.hasta || r.dia <= F.hasta)).length;
   const cp = cumpPct(R), L = R.map(r=>r.tL).filter(clean);
   const conMu = R.filter(r=>r.muestras!=null), muTot = conMu.reduce((s,r)=>s+r.muestras,0), dMu = new Set(conMu.map(r=>r.dia)).size;
@@ -2636,7 +2679,7 @@ function rInforme(){
   const titFij = new Set([...TITULARES].filter(([ruta])=>rutasR.has(ruta) && !/ADMINISTRATIVO/i.test(ruta)).map(([,c])=>c));
   const detalleM = titAdm.size && titFij.size ? ` (<b>${titFij.size} con ${titFij.size === 1 ? 'ruta fija' : 'rutas fijas'}</b> y <b>${titAdm.size} administrativo</b>)`
                  : titAdm.size ? ' (administrativo)' : '';
-  $('infLead').innerHTML = `En este periodo Quick realizó <b>${fmtN(n)} servicios</b> en <b>${fmtN(P)} puntos de atención</b> de Bogotá, con <b>${C} ${C === 1 ? 'mensajero' : 'mensajeros'}</b>${detalleM} en <b>${K} ${K === 1 ? 'ruta' : 'rutas'}</b>: en promedio <b>${fmtN(n/nd)} servicios por día</b> durante ${nd} días de operación.` +
+  $('infLead').innerHTML = `En este periodo Quick realizó <b>${fmtN(n)} servicios</b> en <b>${fmtN(P)} puntos de atención</b> de Bogotá (${desglosePuntos(R).txt}), con <b>${C} ${C === 1 ? 'mensajero' : 'mensajeros'}</b>${detalleM} en <b>${K} ${K === 1 ? 'ruta' : 'rutas'}</b>: en promedio <b>${fmtN(n/nd)} servicios por día</b> durante ${nd} días de operación.` +
     (proc ? ` Además se hicieron <b>${fmtN(proc)} visitas a PROCESOS</b>, que se reportan aparte.` : '');
 
   const est = (v, good, warn, inv=false) => v==null ? 'info' : (inv ? (v<=good?'good':v<=warn?'warn':'bad') : (v>=good?'good':v>=warn?'warn':'bad'));
@@ -2770,14 +2813,15 @@ function rRS(){
   const recSin = rows.reduce((s,r)=>s+r.recSin,0), noCon = rows.reduce((s,r)=>s+r.noCon,0);
   const muBy = t => conMu.filter(r=>r.tipo===t).reduce((s,r)=>s+r.muestras,0);
   kpis('kRS', [
-    ['Clientes', fmtN(rows.length), `${fmtN(R.length)} visitas`],
+    // Todos los puntos visitados (clientes, sedes y otros), no solo los clientes: se desglosa para que cuadre con "Sedes y clientes"
+    (() => { const d = desglosePuntos(R); return ['Puntos atendidos', fmtN(d.tot), `${d.txt} · ${fmtN(R.length)} visitas`]; })(),
     ['Muestras recolectadas', fmtN(muTot), `${fmtP(pct(muBy('Se recoge'), muTot))} en visitas “Se recoge”`],
     ['Muestras por recolección', fmtD(rec.length ? muBy('Se recoge')/rec.length : null), 'promedio en visitas “Se recoge”'],
     ['Visitas “No hay”', fmtN(R.filter(r=>r.tipo==='No hay').length), fmtP(pct(R.filter(r=>r.tipo==='No hay').length, R.length))+' de las visitas', 'bad'],
     ['Entregas', fmtN(R.filter(r=>r.tipo==='Entrega').length), `${fmtN(muBy('Entrega'))} muestras registradas en entregas`],
     ['“Se recoge” con 0 muestras', fmtN(recSin), 'R dice recolección pero S está en 0', recSin ? 'warn' : 'good'],
     ['“No hay” con muestras', fmtN(noCon), 'R dice No hay pero S tiene cantidad', noCon ? 'warn' : 'good'],
-    ['Clientes sin muestras', fmtN(rows.filter(r=>r.nMu && !r.muTot).length), 'visitados desde el 21/09 pero sin muestras']
+    ['Puntos sin muestras', fmtN(rows.filter(r=>r.nMu && !r.muTot).length), 'visitados desde el 21/09 pero sin muestras']
   ]);
   // Gráfica por cliente: barras apiladas por resultado (R), en visitas o en muestras (S)
   let list = q ? rows.filter(r=>r.c.toLowerCase().includes(q)) : rows.slice();
@@ -2787,7 +2831,7 @@ function rRS(){
   const shown = top ? list.slice(0, top) : list;
   $('rsWrap').style.height = Math.max(240, shown.length*26 + 70) + 'px';
   $('rsTitle').textContent = ver === 'vis' ? 'Visitas por resultado (R) por cliente' : 'Muestras (S) por resultado (R) por cliente';
-  $('rsSub').textContent = `${shown.length} de ${list.length} clientes · clic en un cliente para verlo día a día`;
+  $('rsSub').textContent = `${shown.length} de ${list.length} nombres en la lista · clic en uno para verlo día a día`;
   const usados = tipos.filter(t => shown.some(r => (ver==='vis' ? r.vis[t] : r.mu[t]) > 0));
   mk('chRS', {type:'bar', data:{labels:shown.map(r=>r.c), datasets:usados.map(t=>({label:t, data:shown.map(r=>ver==='vis' ? r.vis[t] : r.mu[t]), backgroundColor:tipoColor(t), borderRadius:2}))},
     options:{indexAxis:'y', onClick:(e,el)=>{ if(el.length){ rsCli = shown[el[0].index].c; rRSDia(); $('rsCli').scrollIntoView({behavior:'smooth', block:'center'}); } },
@@ -3213,7 +3257,7 @@ function rMx(){
   const fmtV = v => Number.isInteger(v) ? fmtN(v) : fmtD(v);
   const firstDato = days.find((d,i)=>dayTot[i]>0);
   const sinReg = DIAS_SIN_MUESTRAS.filter(d => days.includes(d));
-  $('mxInfo').textContent = `${fmtN(rows.length)} clientes · ${days.length} días · ${fmtN(gTot)} muestras` +
+  $('mxInfo').textContent = `${fmtN(rows.length)} nombres en el cuadro · ${days.length} días · ${fmtN(gTot)} muestras` +
     (ocultos.length ? ` · el registro de muestras inició el ${INICIO_MUESTRAS_TXT}; los ${ocultos.length} días anteriores no se muestran` :
      sinReg.length ? ` · ${sinReg.length} días con todas las cantidades en 0 (${dLbl(sinReg[0])} a ${dLbl(sinReg[sinReg.length-1])}) se muestran como s/d` :
      firstDato && firstDato !== days[0] ? ` · la cantidad se registra desde el ${dLbl(firstDato)}` : '');
@@ -3242,10 +3286,10 @@ function rUrg(){
   kpis('kUrg', [
     ['Urgencias', fmtN(U.length), fmtP(pct(U.length,n))+' del total', U.length?'bad':''],
     ['Promedio diario', fmtD(opDays.length ? U.length/opDays.length : null), `${new Set(U.map(r=>r.dia)).size} días con urgencias`],
-    ['Clientes que solicitan', fmtN(new Set(U.map(r=>r.cliente)).size), tc.length ? `principal: ${titleCase(tc[0][0])} (${tc[0][1]})` : '–'],
+    ['Puntos que solicitan', fmtN(nPuntos(U)), tc.length ? `principal: ${titleCase(tc[0][0])} (${tc[0][1]})` : '–'],
     ['Cumplimiento urgencias', fmtP(cpU), `meta ${META.urg} min`, cumpClass(cpU)],
     ['Llegada urgencias', fmtMin(median(L)), `mediana · programados: ${fmtMin(median(Lp))}`],
-    ['Concentración', fmtP(pct(sortedEntries(countBy(U,r=>r.cliente)).slice(0,3).reduce((s,e)=>s+e[1],0), U.length)), 'de las urgencias en 3 clientes']
+    ['Concentración', fmtP(pct(sortedEntries(countBy(U,r=>r.cliente)).slice(0,3).reduce((s,e)=>s+e[1],0), U.length)), 'de las urgencias en 3 puntos']
   ]);
   $('kUrg').className = 'kpis k3';
   const byDay = groupBy(U, r=>r.dia);
@@ -3302,7 +3346,7 @@ function rUrg(){
 
 function rNo(){
   const R = FILT, N = R.filter(r=>r.noEntrega), n = R.length;
-  const P = puntoRows(R).filter(p=>p.no>0);
+  const P = puntoRows(R).filter(p=>p.no>0), nPAfect = new Set(R.filter(r=>r.noEntrega).map(r=>llavePunto(r.cliente, r.clase))).size;
   const crit = P.filter(p=>p.noP>=50 && p.n>=5);
   // Pérdida estimada: una visita sin entrega le cuesta al laboratorio lo que vale esa visita del mensajero ese día
   // (valor mensual ÷ 26 días ÷ visitas que hizo ese día), el mismo reparto de "Costo por tubo por ruta".
@@ -3323,7 +3367,7 @@ function rNo(){
   $('noCliSub').textContent = `Cantidad de visitas “No hay” · pérdida estimada ${rangoPerd}${notaOct}`;
   kpis('kNo', [
     ['Visitas sin entrega', fmtN(N.length), fmtP(pct(N.length,n))+' de las visitas · resultado “No hay” (columna R)', pct(N.length,n)>20?'bad':''],
-    ['Puntos afectados', fmtN(P.length), `de ${fmtN(new Set(R.map(r=>r.cliente)).size)} puntos atendidos`],
+    ['Puntos afectados', fmtN(nPAfect), `de ${fmtN(nPuntos(R))} puntos atendidos (clientes, sedes y otros)`],
     ['Puntos críticos', fmtN(crit.length), '≥ 50 % de visitas sin entrega (mín. 5 visitas)', crit.length?'bad':''],
     ['Visitas sin entrega por día', fmtD(opDays.length ? N.length/opDays.length : null), `promedio en ${opDays.length} días de operación`],
     ['Pérdida estimada', hayValores ? fmtCOP(perdTot) : '–', hayValores ? `${fmtCOP(perdVis ? perdTot/perdVis : null)} por visita · ${fmtN(perdVis)} de ${fmtN(N.length)} visitas valoradas · ${rangoPerd}` : 'sin valores de mensajeros en esta versión', perdTot ? 'bad' : ''],
@@ -3415,7 +3459,7 @@ function rNo(){
 
 function rRutas(){
   const R = conRuta(FILT);   // domingos y festivos no son una ruta: cuentan en el resto del informe
-  const rows = [...groupBy(R, r=>r.ruta)].map(([ruta, rs]) => ({ruta, n:rs.length, dias:new Set(rs.map(r=>r.dia)).size, puntos:new Set(rs.map(r=>r.cliente)).size,
+  const rows = [...groupBy(R, r=>r.ruta)].map(([ruta, rs]) => ({ruta, n:rs.length, dias:new Set(rs.map(r=>r.dia)).size, puntos:nPuntos(rs),
     cond:[...new Set(rs.map(r=>r.conductor))].join(', '), porDia: rs.length/new Set(rs.map(r=>r.dia)).size,
     cp:cumpPct(rs), tL:median(rs.map(r=>r.tL).filter(clean)), tS:median(rs.map(r=>r.tS).filter(clean)),
     no:pct(rs.filter(r=>r.noEntrega).length, rs.length), urg:rs.filter(r=>r.urg).length, fuera:rs.filter(r=>r.fueraCat).length,
