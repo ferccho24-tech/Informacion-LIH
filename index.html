@@ -433,6 +433,7 @@ a.foto:hover{text-decoration:underline}
     </div>
     <div class="live">
       <span id="status" class="pill load"><span class="dot"></span><span id="statusTxt">Cargando datos…</span></span>
+      <span class="pill" id="muErr" hidden style="background:#fdecea;color:#8a1c12;border-color:#f3b8b0"></span>
       <span class="pill" id="datosHasta" hidden title="La base se carga por quincenas: los días siguientes aparecen cuando se suba el próximo cargue"></span>
       <span class="meta" id="lastUpd"></span>
       <label class="meta" for="every">Actualizar cada
@@ -852,11 +853,20 @@ a.foto:hover{text-decoration:underline}
     <div class="kpis" id="kResumen"></div>
     <div class="grid">
       <section class="panel span-12">
-        <header><h2>Sedes y clientes</h2><p>Cuántos puntos se atendieron y cuántas muestras se recogieron en cada grupo · clic en una barra para filtrar</p></header>
+        <header><h2>Sedes y clientes</h2><p>Cuántos puntos hay y cuántas muestras se recogieron en cada grupo · clic en una tarjeta para ver la lista de ese grupo (clic de nuevo para cerrarla)</p></header>
         <div class="kpis" id="kClase"></div>
         <div class="grid" style="margin-top:12px">
           <div class="span-6"><h3 class="meta">Muestras recogidas por grupo</h3><div class="chart h-240"><canvas id="chClase"></canvas></div></div>
           <div class="span-6"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 class="meta" id="claseSemT">Muestras por semana</h3><select id="claseGrano" aria-label="Ver por"><option value="dia">Por día</option><option value="semana" selected>Por semana</option><option value="mes">Por mes</option></select></div><div class="chart h-240"><canvas id="chClaseSem"></canvas></div></div>
+        </div>
+        <!-- Detalle del grupo escogido en las tarjetas: lugares del grupo con sus muestras y visitas -->
+        <div id="claseDet" hidden style="margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 class="meta" id="claseDetT" style="margin:0"></h3>
+            <button type="button" class="btn" id="claseDetCsv">Descargar lista (CSV)</button>
+          </div>
+          <div class="chart" id="claseDetWrap"><canvas id="chClaseDet"></canvas></div>
+          <p class="meta" id="claseDetNota" style="margin:4px 0 0"></p>
         </div>
       </section>
       <section class="panel span-8">
@@ -1295,11 +1305,18 @@ function calcularTitulares(rows){
   TITULARES = new Map();
   for (const [ruta, rs] of groupBy(rows.filter(r=>r.ruta !== 'Sin ruta' && !esRutaEspecial(r.ruta)), r=>r.ruta)) TITULARES.set(ruta, sortedEntries(countBy(rs, r=>r.conductor))[0][0]);
 }
-const rutasDeTitular = c => [...TITULARES].filter(([,t])=>t===c).map(([r])=>r);
-function nConductores(R){ const rutas = new Set(R.map(r=>r.ruta)); return new Set([...TITULARES].filter(([ruta])=>rutas.has(ruta)).map(([,c])=>c)).size; }
+// Reemplazos (pedido de coordinación): el reemplazo toma las rutas y el rol del titular al que reemplaza
+const REEMPLAZOS = { 'Jeisson Alexander Villanueva Solano': 'Carlos Andres Villa Rodado' };   // desde el 30/11/2026, por incapacidad de Carlos Villa
+const reemplazaA = c => { const k = Object.keys(REEMPLAZOS).find(x => sinTilde(x) === sinTilde(c)); return k ? REEMPLAZOS[k] : null; };
+const rutasDeTitular = c => { const b = reemplazaA(c); return [...TITULARES].filter(([,t]) => sinTilde(t) === sinTilde(c) || (b && sinTilde(t) === sinTilde(b))).map(([r])=>r); };
+const notaReemplazo = c => { const b = reemplazaA(c); return b ? ` (reemplaza a ${titleCase(b)} por incapacidad)` : ''; };
+// Mensajeros de Quick: 10 (9 de rutas fijas + 1 administrativo). No cuenta a Jesús Montealegre (personal del laboratorio, ruta Chía)
+// ni a los reemplazos (Jeisson Villanueva cubre la incapacidad de Carlos Villa): un reemplazo no suma mensajeros.
+function nConductores(R){ const rutas = new Set(R.map(r=>r.ruta)); return new Set([...TITULARES].filter(([ruta, c])=>rutas.has(ruta) && !excluidoPc(c)).map(([,c])=>c)).size; }
 
 // La columna E (descripción de novedad) no se usa: el resultado de la visita se toma de la columna R (Observación - Finalizado).
 // Mensajeros con jornada 9:00 a. m. – 6:00 p. m. a los que se aplica la regla de "registro fuera de horario" (decisión del área, 23/10/2026)
+const MUESTRAS_MAX = 1000;   // tope de muestras por visita; por encima es error de digitación en la hoja
 const HORARIO_9_18 = ['Helbert Alexander Beltran Galvis', 'Elkin Oswaldo Munoz Fandino', 'Carlos Yesid Galindo'];
 const notaFH = rs => { const n = rs.filter(r=>r.fueraHorario).length; return n ? ` · ${n} ${n === 1 ? 'registro' : 'registros'} fuera de horario no se grafican` : ''; };
 
@@ -1333,7 +1350,10 @@ function normRow(r){
     tL: tL!=null && tL>=0 ? tL : null, tS: tS!=null && tS>=0 ? tS : null, tC: tC!=null && tC>=0 ? tC : null,
     tipo, urg: obs==='Urgencia' || tipo==='Urgencia',
     enFecha: fi && fecha ? dKey(fi) === dKey(fecha) : null,
-    muestras: /^\d+(\.\d+)?$/.test(mu) ? +mu : null,
+    // Una visita no puede traer más de MUESTRAS_MAX muestras (el máximo real es ~460): un valor así es un error de digitación
+    // en la hoja (p. ej. 500.000 el 03/12): no se cuenta y se avisa arriba para corregirlo
+    muestras: /^\d+(\.\d+)?$/.test(mu) && +mu <= MUESTRAS_MAX ? +mu : null,
+    muError: /^\d+(\.\d+)?$/.test(mu) && +mu > MUESTRAS_MAX ? +mu : null,
     tipoCli: tc || tipoCliente(nombreBase(clienteHoja) || cliente), clase: claseDe(cliente),
     noEntrega: tipo === 'No hay'
   };
@@ -1414,6 +1434,7 @@ function colLetter(i){ let s = ''; i++; while (i > 0){ const m = (i-1) % 26; s =
 function setColLetters(headers){
   const map = {};
   headers.forEach((h, i) => { map[String(h).trim().toLowerCase()] = colLetter(i); });
+  window.__colMap = map;
   document.querySelectorAll('[data-col]').forEach(el => { const l = map[el.dataset.col]; if (l) el.textContent = l; });
 }
 async function load(){
@@ -1423,7 +1444,7 @@ async function load(){
     try{
       const raw = await src();
       // Se incluyen todos los días con servicio, también domingos y festivos (rutas "DOMINGO" y "LUNES FESTIVO") (coordinación, 17/11/2026)
-      const rows = enrich(raw.map(normRow).filter(r => r.fecha));
+      const rows = enrich(raw.map((x, i) => Object.assign(normRow(x), {fila: i + 2})).filter(r => r.fecha));   // fila = número de fila en la hoja (la 1 es el encabezado)
       if(!rows.length) throw new Error('La hoja no tiene filas con fecha de servicio');
       const prev = ALL.length + PROC.length;
       // PROCESOS se separa de todas las estadísticas y tiene su propia pestaña
@@ -1438,6 +1459,11 @@ async function load(){
       // Aviso: la base se carga por quincenas, así que se muestra hasta qué día hay información
       const ultimoDia = [...new Set(rows.map(r=>r.dia))].sort().pop();
       $('datosHasta').hidden = !ultimoDia;
+      { const E = [...ALL, ...PROC].filter(r => r.muError != null);
+        $('muErr').hidden = !E.length;
+        $('muErr').innerHTML = E.length ? `⚠ <b>${E.length === 1 ? '1 error' : E.length + ' errores'} en la hoja</b> (columna <span data-col="cantidad muestras - finalizado">R</span>, muestras; no se cuentan hasta corregirlos): ` +
+          E.map(r => `<a target="_blank" rel="noopener" title="Abrir esa celda en la hoja" href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${GID}&range=${(window.__colMap||{})['cantidad muestras - finalizado'] || 'R'}${r.fila}" style="display:inline-block;margin:2px 4px;padding:1px 8px;border-radius:6px;background:#c62828;color:#fff;text-decoration:none"><b>Fila ${fmtN(r.fila)}</b> · ${fmtN(r.muError)} muestras · ${esc(r.cliente)} · ${fDia(r.dia)} · ${esc(r.conductor)} ↗</a>`).join('') : '';
+        document.querySelectorAll('#muErr [data-col]').forEach(el => { const l = (window.__colMap || {})[el.dataset.col]; if (l) el.textContent = l; }); }
       $('datosHasta').innerHTML = ultimoDia ? `📅 Datos cargados hasta el <b>${fDia(ultimoDia)}</b>` : '';
       apply();
       loadAdicionales().then(() => { if ($('pg').open) pgMostrar(); });   // pestaña Adicionales: recolecciones adicionales
@@ -1697,10 +1723,10 @@ function rClase(R){
     return [nom[g.c][0], fmtN(nT), `${e ? e + ' · ' : ''}${fmtN(g.mu)} muestras (${fmtP(pct(g.mu, muT))}) · ${fmtN(g.vis)} visitas`]; }));
   // Cada tarjeta es un botón: filtra todo el tablero por ese grupo (clic de nuevo para quitar el filtro)
   [...$('kClase').children].forEach((el, i) => { const c = G[i].c; el.dataset.clase = c; el.setAttribute('role','button'); el.tabIndex = 0;
-    el.title = F.clase === c ? 'Quitar filtro' : 'Filtrar por ' + nom[c][0].toLowerCase(); el.classList.toggle('on', F.clase === c); el.classList.toggle('off', !!F.clase && F.clase !== c); });
+    el.title = claseSel === c ? 'Cerrar el detalle' : 'Ver el detalle de ' + nom[c][0].toLowerCase(); el.classList.toggle('on', claseSel === c); el.classList.remove('off'); });
   mk('chClase', {type:'bar', data:{labels:G.map(g=>nom[g.c][0]), datasets:[{label:'Muestras', data:G.map(g=>g.mu), backgroundColor:G.map(g=>COL[g.c]), borderRadius:3,
       datalabels:{anchor:'end', align:'end', formatter:(v,c)=>`${fmtN(v)} · ${fmtN(nGrupoTotal(G[c.dataIndex].c))} ${nom[G[c.dataIndex].c][1]}`}}]},
-    options:{indexAxis:'y', layout:{padding:{right:150}}, onClick:(e,el)=>{ if(el.length) setF('clase', G[el[0].index].c); },
+    options:{indexAxis:'y', layout:{padding:{right:150}}, onClick:(e,el)=>{ if(el.length) verClase(G[el[0].index].c); },
       plugins:{legend:{display:false}, tooltip:Object.assign(tt(),{callbacks:{label:c=>{ const g=G[c.dataIndex]; return ` ${fmtN(g.mu)} muestras · ${fmtN(nGrupoTotal(g.c))} ${nom[g.c][1]} (${fmtN(g.puntos)} con visitas en el rango) · ${fmtN(g.vis)} visitas`; }}})},
       scales:{x:{beginAtZero:true, ticks:{color:css('--muted')}, grid:{color:css('--line')}}, y:{ticks:{color:css('--muted')}, grid:{display:false}}}}});
   // Agrupación elegida: día, semana (desde el lunes) o mes
@@ -1714,6 +1740,37 @@ function rClase(R){
   mk('chClaseSem', {type:'bar', data:{labels:sem.map(etq), datasets:CLASES.map(c=>({label:nom[c][0], data:sem.map(d=>by.get(d+'|'+c)||0), backgroundColor:COL[c], borderRadius:2, datalabels:{display:false}}))},
     options:{scales:axes({stacked:true}), plugins:{legend:{position:'bottom', labels:{color:css('--muted'), boxWidth:12}},
       tooltip:Object.assign(tt(),{mode:'index', intersect:false, callbacks:{footer:items=>'Total: '+fmtN(items.reduce((s,i)=>s+i.parsed.y,0))+' muestras'}})}}});
+}
+// Detalle del grupo escogido (al hacer clic en su tarjeta): cada lugar con muestras, visitas y visitas sin entrega
+// Tarjeta escogida en "Sedes y clientes": solo abre su detalle; NO filtra el tablero, así las 4 tarjetas siguen con sus cifras
+let claseSel = '';
+function verClase(c){
+  claseSel = claseSel === c ? '' : c;
+  rClase(FILT); rClaseDet(FILT);
+  if (claseSel) $('claseDet').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function rClaseDet(R){
+  const c = claseSel; $('claseDet').hidden = !c; if (!c) return;
+  const nom = {'Cliente':'Clientes','Sede':'Sedes','Laboratorio de referencia':'Laboratorios de referencia','Proceso interno':'Procesos internos'}[c] || c;
+  const L = [...groupBy(R.filter(r=>r.clase===c), r=>r.cliente)].map(([n, rs]) => ({n, vis: rs.length, mu: rs.reduce((s,r)=>s+(r.muestras||0),0), no: rs.filter(r=>r.noEntrega).length,
+    rutas: sortedEntries(countBy(conRuta(rs), r=>r.ruta)).slice(0,2).map(e=>titleCase(e[0])).join(', '), ult: rs.reduce((m,r)=>r.dia>m?r.dia:m,'')})).sort((a,b)=>b.mu-a.mu || b.vis-a.vis);
+  window.__claseDet = {c, L};
+  const T = L.slice(0, 30);
+  $('claseDetT').textContent = `${nom}: ${fmtN(nGrupoTotal(c))} · ${T.length < L.length ? `los ${T.length} con más muestras de ${fmtN(L.length)} con visitas en el rango` : `${fmtN(L.length)} con visitas en el rango`}`;
+  $('claseDetNota').textContent = T.length < L.length ? 'La lista completa, con rutas y última visita, sale en "Descargar lista (CSV)".' : 'Pase el mouse por una barra para ver visitas, sin entrega, rutas y última visita.';
+  $('claseDetWrap').style.height = Math.max(200, T.length*26 + 60) + 'px';
+  mk('chClaseDet', {type:'bar', data:{labels:T.map(x=>x.n), datasets:[{label:'Muestras', data:T.map(x=>x.mu), backgroundColor:css({'Cliente':'--accent','Sede':'--accent-2','Laboratorio de referencia':'--c5'}[c] || '--muted'), borderRadius:3,
+      datalabels:{anchor:'end', align:'end', formatter:(v,k)=>`${fmtN(v)} muestras · ${fmtN(T[k.dataIndex].vis)} visitas`}}]},
+    options:{indexAxis:'y', layout:{padding:{right:170}}, plugins:{legend:{display:false},
+      tooltip:Object.assign(tt(),{callbacks:{label:k=>{ const x=T[k.dataIndex]; return [` ${fmtN(x.mu)} muestras · ${fmtN(x.vis)} visitas`, ` ${fmtN(x.no)} sin entrega (${fmtP(pct(x.no,x.vis))})`, ` Ruta: ${x.rutas || '–'} · última visita ${fDia(x.ult)}`]; }}})},
+      scales:{x:{beginAtZero:true, ticks:{color:css('--muted')}, grid:{color:css('--line')}}, y:{ticks:{color:css('--muted'), autoSkip:false}, grid:{display:false}}}}});
+}
+function rClaseDetCsv(){
+  const d = window.__claseDet; if (!d) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + Papa.unparse([['Nombre','Grupo','Visitas','Muestras','Sin entrega','Rutas principales','Ultima visita'], ...d.L.map(x=>[x.n, d.c, x.vis, x.mu, x.no, x.rutas, x.ult])], {delimiter:';'})], {type:'text/csv;charset=utf-8'}));
+  a.download = `${sinTilde(d.c).toLowerCase().replace(/[^a-z0-9]+/g,'_')}${F.desde ? '_' + F.desde : ''}${F.hasta ? '_a_' + F.hasta : ''}.csv`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 }
 function rResumen(){
   const R = FILT, n = R.length, days = opDays.length;
@@ -1736,7 +1793,7 @@ function rResumen(){
     ['Puntos atendidos', fmtN(new Set(R.map(r=>r.cliente)).size), `${fmtN(nConductores(R))} mensajeros · ${fmtN(new Set(conRuta(R).map(r=>r.ruta)).size)} rutas`]
   ]);
   renderCmp(R);
-  rClase(R);
+  rClase(R); rClaseDet(R);
   // Gráficos y tabla de la versión inicial
   const crR = sortedEntries(countBy(conRuta(R), r=>r.ruta));
   barH('chRuta', crR, {onPick:v=>setF('ruta',v), color:e=>e[0]===F.ruta?css('--accent-2'):css('--accent')});
@@ -1874,7 +1931,8 @@ const excluidoPc = c => PERCAPITA_EXCLUIDOS.some(x => sinTilde(x) === sinTilde(c
   ['Luis Camacho', 6, 3825250], ['Juan Sebastian Monsalve', 8, 4416647], ['Ladi Romero', 8, 4416647],
   ['Jorge Leonardo Quiroga Quiroga', 8, 4416647], ['Jimmy Espinosa Serrato', 6, 3825250], ['Carlos Andres Casas', 8, 4416647],
   ['Carlos Andres Villa Rodado', 6, 3825250], ['Elkin Oswaldo Munoz Fandino', 8, 4416647], ['Helbert Alexander Beltran Galvis', 8, 4416647],
-  ['Carlos Yesid Galindo', 8, 4416647]
+  ['Carlos Yesid Galindo', 8, 4416647],
+  ['Jeisson Alexander Villanueva Solano', 6, 3825250]   // reemplazo de Carlos Andres Villa Rodado: mismas condiciones
 ];/*PRIVADO-SALARIOS-FIN*/
 const sinTilde = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const SAL = new Map(SALARIOS.map(([n, h, v]) => [sinTilde(n), {h, v}]));
@@ -2266,7 +2324,7 @@ function mrPerCapita(R, tot, nMens, diasMens){
   const prom = diasMens ? tot/diasMens : 0, perCap = nMens ? tot/nMens : 0;
   const M = [...groupBy(R, r=>r.conductor)].map(([c, rs]) => {
     const m = rs.reduce((s,r)=>s+r.muestras,0), d = new Set(rs.map(r=>r.dia)).size, rt = rutasDeTitular(c);
-    return {c, rol: rt.length ? `Titular · ${rt.map(titleCase).join(', ')}` : 'Apoyo / reemplazo', tit: rt.length > 0, m, d, pd: d ? m/d : 0, pv: rs.length ? m/rs.length : 0, pTot: pct(m, tot), vs: perCap ? (m - perCap) / perCap * 100 : null};
+    return {c, rol: rt.length ? `Titular · ${rt.map(titleCase).join(', ')}${notaReemplazo(c)}` : 'Apoyo / reemplazo', tit: rt.length > 0, m, d, pd: d ? m/d : 0, pv: rs.length ? m/rs.length : 0, pTot: pct(m, tot), vs: perCap ? (m - perCap) / perCap * 100 : null};
   }).sort((a,b)=>b.m-a.m);
   // Per cápita por cantidad de muestras: total de cada mensajero frente al per cápita (total ÷ mensajeros)
   $('mrPcSub').textContent = `Cantidad de muestras de cada mensajero desde ${fDia(INICIO_PERCAPITA)} · per cápita ${fmtN(perCap)} · verde = por encima del per cápita, naranja = por debajo`;
@@ -2693,11 +2751,13 @@ function rInforme(){
   $('infPeriodo').textContent = `Del ${fDia(days[0])} al ${fDia(days[nd-1])}`;
   // Mensajeros discriminados: titulares de rutas fijas + titular de la ruta Mensajero administrativo
   const rutasR = new Set(R.map(r=>r.ruta));
-  const titAdm = new Set([...TITULARES].filter(([ruta])=>rutasR.has(ruta) && /ADMINISTRATIVO/i.test(ruta)).map(([,c])=>c));
-  const titFij = new Set([...TITULARES].filter(([ruta])=>rutasR.has(ruta) && !/ADMINISTRATIVO/i.test(ruta)).map(([,c])=>c));
+  const titAdm = new Set([...TITULARES].filter(([ruta, c])=>rutasR.has(ruta) && !excluidoPc(c) && /ADMINISTRATIVO/i.test(ruta)).map(([,c])=>c));
+  const titFij = new Set([...TITULARES].filter(([ruta, c])=>rutasR.has(ruta) && !excluidoPc(c) && !/ADMINISTRATIVO/i.test(ruta)).map(([,c])=>c));
+  const rutasLab = [...TITULARES].filter(([ruta, c])=>rutasR.has(ruta) && excluidoPc(c));
   const detalleM = titAdm.size && titFij.size ? ` (<b>${titFij.size} con ${titFij.size === 1 ? 'ruta fija' : 'rutas fijas'}</b> y <b>${titAdm.size} administrativo</b>)`
                  : titAdm.size ? ' (administrativo)' : '';
-  $('infLead').innerHTML = `En este periodo Quick realizó <b>${fmtN(n)} servicios</b> en <b>${fmtN(P)} puntos de atención</b> de Bogotá (${desglosePuntos(R).txt}), con <b>${C} ${C === 1 ? 'mensajero' : 'mensajeros'}</b>${detalleM} en <b>${K} ${K === 1 ? 'ruta' : 'rutas'}</b>: en promedio <b>${fmtN(n/nd)} servicios por día</b> durante ${nd} días de operación.` +
+  const notaLab = rutasLab.length ? ` La ruta ${rutasLab.map(([ru])=>titleCase(ru)).join(', ')} la atiende ${[...new Set(rutasLab.map(([,c])=>c))].join(', ')}, del laboratorio.` : '';
+  $('infLead').innerHTML = `En este periodo Quick realizó <b>${fmtN(n)} servicios</b> en <b>${fmtN(P)} puntos de atención</b> de Bogotá (${desglosePuntos(R).txt}), con <b>${C} ${C === 1 ? 'mensajero' : 'mensajeros'}</b>${detalleM} en <b>${K} ${K === 1 ? 'ruta' : 'rutas'}</b>: en promedio <b>${fmtN(n/nd)} servicios por día</b> durante ${nd} días de operación.${notaLab}` +
     (proc ? ` Además se hicieron <b>${fmtN(proc)} visitas a PROCESOS</b>, que se reportan aparte.` : '');
 
   const est = (v, good, warn, inv=false) => v==null ? 'info' : (inv ? (v<=good?'good':v<=warn?'warn':'bad') : (v>=good?'good':v>=warn?'warn':'bad'));
@@ -3190,7 +3250,7 @@ function condTable(id){
     mu:rs.reduce((s,r)=>s+(r.muestras||0),0)}));
   const max = Math.max(1,...rows.map(r=>r.n));
   table(id, [
-    {k:'c', l:'Conductor'}, {k:'rol', l:'Rol', v:r=>rutasDeTitular(r.c).length ? 0 : 1, h:r=>{ const rt = rutasDeTitular(r.c); return rt.length ? `<span class="tag ok">Titular · ${esc(rt.map(titleCase).join(', '))}</span>` : '<span class="tag adi">Apoyo / reemplazo</span>'; }},
+    {k:'c', l:'Conductor'}, {k:'rol', l:'Rol', v:r=>rutasDeTitular(r.c).length ? 0 : 1, h:r=>{ const rt = rutasDeTitular(r.c); return rt.length ? `<span class="tag ok">Titular · ${esc(rt.map(titleCase).join(', '))}${esc(notaReemplazo(r.c))}</span>` : '<span class="tag adi">Apoyo / reemplazo</span>'; }},
     {k:'n', l:'Servicios', r:1, h:r=>barCell(r.n,max)}, {k:'dias', l:'Días', r:1}, {k:'porDia', l:'Serv./día', r:1, h:r=>fmtD(r.porDia)},
     {k:'rutas', l:'Ruta(s)'}, {k:'tL', l:'Llegada', r:1, h:r=>fmtMin(r.tL)}, {k:'tS', l:'En sitio', r:1, h:r=>fmtMin(r.tS)},
     {k:'cp', l:'% cumplimiento', r:1, h:r=>`<span class="${r.cp>=90?'okc':r.cp<75?'late':''}">${fmtP(r.cp)}</span>`},
@@ -3607,9 +3667,10 @@ $('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); i
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 const bind = (id, k) => $(id).addEventListener('change', e => { F[k] = e.target.value; page = 0; apply(); });
 bind('fDesde','desde'); bind('fHasta','hasta');
-$('kClase').addEventListener('click', e => { const k = e.target.closest('[data-clase]'); if (k) setF('clase', k.dataset.clase); });
-$('kClase').addEventListener('keydown', e => { const k = e.target.closest('[data-clase]'); if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setF('clase', k.dataset.clase); } });
+$('kClase').addEventListener('click', e => { const k = e.target.closest('[data-clase]'); if (k) verClase(k.dataset.clase); });
+$('kClase').addEventListener('keydown', e => { const k = e.target.closest('[data-clase]'); if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); verClase(k.dataset.clase); } });
 $('claseGrano').addEventListener('change', () => rClase(FILT));
+$('claseDetCsv').addEventListener('click', rClaseDetCsv);
 for (const id in SEL) bind(id, SEL[id][0]);
 for (const [id, k] of [['mNormal','normal'],['mUrg','urg'],['mObj','obj']]) $(id).addEventListener('change', e => { const v = Math.min(k==='obj'?100:600, Math.max(1, +e.target.value || META_DEF[k])); META[k] = v; e.target.value = v; try{ localStorage.setItem('lih_meta_v3', JSON.stringify(META)); }catch(err){} apply(); });
 let qM; $('qMx').addEventListener('input', () => { clearTimeout(qM); qM = setTimeout(rMx, 200); });
